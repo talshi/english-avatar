@@ -43,6 +43,8 @@ python server.py --stt-window auto
 
 This tests the same local Whisper Small model with a shorter encoder input for clean, authored replies. The full input stays the default; experimental mode can decode twice and be **slower** when it falls back. A Linux synthetic comparison is not a prediction for Apple Silicon or children. `tests/voice_matrix.py` compares canonical answers and warm decode times using locally synthesized fixtures, without a microphone.
 
+To check whether the same real recognizer runs faster with a different CPU thread count, see the [local benchmark](benchmarks/README.md). It ships with small synthetic fixtures, needs no extra package or recording, and leaves the default unchanged.
+
 ### Optional local Ollama selector
 
 Use the exact tag of an installed local model and start your normal local Ollama service. The loop works without Ollama. To compare its bounded selection mode with the default rules:

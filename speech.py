@@ -12,6 +12,8 @@ SHORT_SECONDS = 10
 _MAX_TURN_SAMPLES = 8 * 16000
 _short_window = ContextVar("short_window", default=False)
 MODEL_ID = 'Systran/faster-whisper-small.en'
+DEFAULT_THREADS = 4
+MAX_THREADS = 24
 
 
 @dataclass(frozen=True)
@@ -22,7 +24,7 @@ class SpeechResult:
     ms: int
 
 
-def load_model(path=DEFAULT_MODEL):
+def load_model(path=DEFAULT_MODEL, *, cpu_threads=DEFAULT_THREADS):
     from faster_whisper import WhisperModel
     if not Path(path).is_dir():
         raise ValueError('Missing Whisper model. Run python speech.py --download first.')
@@ -35,7 +37,7 @@ def load_model(path=DEFAULT_MODEL):
                 features = features[..., :frames].copy(order='C')
             return super().encode(features)
 
-    return TurnWhisper(str(path), device='cpu', compute_type='int8', cpu_threads=4, local_files_only=True)
+    return TurnWhisper(str(path), device='cpu', compute_type='int8', cpu_threads=cpu_threads, local_files_only=True)
 
 
 def transcribe(model, audio):

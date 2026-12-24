@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
 
 from dialogue import CHAT_CASES, QUESTIONS, evaluate, next_pick, verified_short_answer
-from speech import DEFAULT_MODEL, load_model, phrase_flags, transcribe, transcribe_chat
+from speech import DEFAULT_MODEL, DEFAULT_THREADS, MAX_THREADS, load_model, phrase_flags, transcribe, transcribe_chat
 
 WEB = Path(__file__).resolve().parent / 'web'
 MAX_SAMPLES = 8 * 16000
@@ -191,12 +191,15 @@ def main():
     parser.add_argument('--mock', action='store_true')
     parser.add_argument('--model-dir', type=Path, default=DEFAULT_MODEL)
     parser.add_argument('--stt-window', choices=('full', 'auto'), default='full', help='auto is experimental: try a shorter encoder window before the standard one.')
+    parser.add_argument('--stt-threads', type=int, default=DEFAULT_THREADS, metavar='N', help=f'CPU threads for both local voice activities (1–{MAX_THREADS}; default {DEFAULT_THREADS}).')
     parser.add_argument('--ollama-model', help='Installed LOCAL model tag, exact name from ollama list. Skip for deterministic retry clips.')
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--cert', type=Path)
     parser.add_argument('--key', type=Path)
     args = parser.parse_args()
+    if not 1 <= args.stt_threads <= MAX_THREADS:
+        parser.error(f'--stt-threads must be between 1 and {MAX_THREADS}')
     try:
         address = ipaddress.IPv4Address(args.host)
     except ipaddress.AddressValueError:
@@ -221,7 +224,7 @@ def main():
         server.socket = tls.wrap_socket(server.socket, server_side=True)
     if not args.mock:
         print('Loading local speech recognizer...', flush=True)
-        server.whisper = load_model(args.model_dir)
+        server.whisper = load_model(args.model_dir, cpu_threads=args.stt_threads)
         # Warm model once so the first child turn avoids session setup costs.
         import numpy as np
         silence = np.zeros(6400, dtype=np.float32)
