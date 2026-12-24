@@ -3,6 +3,9 @@ let selected = 'he';
 try { if (localStorage.getItem(key) === 'en') selected = 'en'; } catch {}
 
 const dictionary = {
+  picnicLink: ['פִּיקְנִיק עִם פִּיפְּקִין', 'Picnic with Pipkin'], picnicSub: ['בּוֹחֲרִים מָה לָקַחַת לַפִּיקְנִיק.', 'Choose what to bring to the picnic.'],
+  picnicFinish: ['הַסַּל מוּכָן לַפִּיקְנִיק', 'The picnic basket is ready'], picnicEndEarly: ['נִסִּינוּ לְתַכְנֵן פִּיקְנִיק', 'We started planning a picnic'], picnicFinishSub: ['אֶפְשָׁר לִבְחֹר שׁוּב אוֹ לַחֲזֹר לַשִּׂיחָה.', 'Choose again, or go back to the chat.'],
+  picnicPrivacy: ['הַקּוֹל וְהַסִּכּוּם לֹא נִשְׁמָרִים בַּתִּרְגּוּל הַזֶּה.', 'Audio and the report are not saved for this practice.'],
   practiceLink: ['מִשְׂחַק שְׁמִיעָה', 'Listening game'], practiceHeading: ['מָה הַחַיָּה עוֹשָׂה?', 'What is the animal doing?'],
   practiceIntro: ['מַקְשִׁיבִים לְפִיפְּקִין וּבוֹחֲרִים תְּמוּנָה.', 'Listen to Pipkin, then tap a picture.'],
   practiceWatch: ['מִסְתַּכְּלִים וּמַקְשִׁיבִים', 'Watch and listen'], practicePick: ['בּוֹחֲרִים תְּמוּנָה', 'Tap a picture'],

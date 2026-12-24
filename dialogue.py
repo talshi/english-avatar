@@ -45,6 +45,8 @@ def assess(question, speech):
     if other and (correct or short):
         return 'unclear'
     if correct:
+        if question.get('requirePlease') and 'please' not in clean_text.split():
+            return 'short'
         return 'correct'
     if short:
         return 'short'
@@ -80,6 +82,8 @@ def verified_short_answer(question, speech):
         candidates |= {f'{lead} {x}' for lead in ('i like', 'i love', 'i choose') for x in tuple(candidates)}
     else:
         candidates = set(map(clean, question['forms'])) | set(map(clean, question.get('shortForms', [])))
+        if question.get('requirePlease'):
+            candidates |= {f'{x} please' for x in tuple(candidates)}
     return (outcome, option) if phrase in candidates else None
 
 

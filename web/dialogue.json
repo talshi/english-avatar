@@ -10,7 +10,9 @@
     "together": "We can do it together. Let's try another one.",
     "picture": "Thanks for showing me. Here's another question.",
     "switch": "Let's try a new question.",
-    "bye": "Thanks for talking with me! See you soon."
+    "bye": "Thanks for talking with me! See you soon.",
+    "picnic-welcome": "Hi! Let's pack a picnic. This is an apple. And this is water. What shall we bring?",
+    "picnic-bye": "We're ready for the picnic. Thanks for helping me pack!"
   },
   "questions": [
     {
@@ -409,6 +411,115 @@
       ],
       "example": "A carrot, please.",
       "ack": "A carrot for you! Thanks for asking."
+    },
+    {
+      "id": "picnic-pick",
+      "lesson": "picnic",
+      "kind": "preference",
+      "cefr": "Pre-A1",
+      "band": 0,
+      "topic": "topicFood",
+      "skill": "supported spoken choice",
+      "visual": "picnicPair",
+      "prompts": [
+        "Apple or water? What shall we bring?",
+        "What would you like to bring, an apple or water?"
+      ],
+      "hint": "מָה לָקַחַת לַפִּיקְנִיק, תַּפּוּחַ אוֹ מַיִם?",
+      "hintEnglish": "What shall we bring, an apple or water?",
+      "options": [
+        "apple",
+        "water"
+      ],
+      "branches": {
+        "apple": {
+          "next": "picnic-apple",
+          "forms": [
+            "apple",
+            "apples"
+          ],
+          "ack": "An apple for our picnic. Good choice! Try, an apple, please."
+        },
+        "water": {
+          "next": "picnic-water",
+          "forms": [
+            "water"
+          ],
+          "ack": "Water for our picnic. Good choice! Try, water, please."
+        }
+      }
+    },
+    {
+      "id": "picnic-apple",
+      "lesson": "picnic",
+      "cefr": "Pre-A1",
+      "band": 0,
+      "topic": "topicFood",
+      "skill": "supported request with please",
+      "visual": "apple",
+      "prompts": [
+        "Can you ask me for it?",
+        "Tell me what you would like."
+      ],
+      "hint": "לְבַקֵּשׁ בְּאַנְגְּלִית: תַּפּוּחַ, בְּבַקָּשָׁה.",
+      "hintEnglish": "An apple, please.",
+      "options": [
+        "apple",
+        "water"
+      ],
+      "answer": "apple",
+      "requirePlease": true,
+      "forms": [
+        "apple",
+        "an apple",
+        "apples"
+      ],
+      "shortForms": [
+        "apple",
+        "an apple",
+        "apples"
+      ],
+      "otherForms": [
+        "water"
+      ],
+      "example": "An apple. Here it is! You can also say, an apple, please.",
+      "ack": "Here’s the apple. Into the basket it goes!",
+      "repair": "Think about what we picked. Try, an apple, please."
+    },
+    {
+      "id": "picnic-water",
+      "lesson": "picnic",
+      "cefr": "Pre-A1",
+      "band": 0,
+      "topic": "topicFood",
+      "skill": "supported request with please",
+      "visual": "water",
+      "prompts": [
+        "Can you ask me for it?",
+        "Tell me what you would like."
+      ],
+      "hint": "לְבַקֵּשׁ בְּאַנְגְּלִית: מַיִם, בְּבַקָּשָׁה.",
+      "hintEnglish": "Water, please.",
+      "options": [
+        "water",
+        "apple"
+      ],
+      "answer": "water",
+      "requirePlease": true,
+      "forms": [
+        "water",
+        "some water"
+      ],
+      "shortForms": [
+        "water",
+        "some water"
+      ],
+      "otherForms": [
+        "apple"
+      ],
+      "example": "Water. Here it is! You can also say, water, please.",
+      "ack": "Here’s the water. Into the basket it goes!",
+      "repair": "Think about what we picked. Try, water, please."
     }
   ]
 }

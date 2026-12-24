@@ -5,6 +5,8 @@ import { Mic } from './mic.js';
 import { Narrator } from './narrator.js';
 
 const $ = (id) => document.getElementById(id);
+const picnic = location.pathname === '/picnic';
+const lesson = picnic ? 'picnic' : null;
 const stage = document.querySelector('.talk-stage');
 mountArt(stage);
 const narrator = new Narrator('/audio/talk', stage.querySelector('.mouth'));
@@ -13,12 +15,12 @@ const validOutcomes = new Set(['correct', 'short', 'other', 'unclear', 'unavaila
 const WAIT = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const supportedTopics = new Set(['topicAnimals', 'topicFood', 'topicToys']);
 const view = { phase: 'intro', mode: '', data: null, mic: null, deck: null, question: null, variant: 0, attempt: 0, helped: false,
-  support: false, completed: 0, report: null, caption: '', captionKind: 'reply', notice: '', greeting: false, turn: null, closing: false };
+  support: false, completed: 0, report: null, caption: '', captionKind: 'reply', notice: '', greeting: false, turn: null, closing: false, basketPacked: false };
 const isReady = () => view.phase === 'ready';
 const isActive = () => !['intro', 'end'].includes(view.phase);
 const show = (id, value) => { $(id).hidden = !value; };
 const set = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
-const readReport = () => { try { return JSON.parse(localStorage.getItem(storageKey)); } catch { return null; } };
+const readReport = () => { if (picnic) return null; try { return JSON.parse(localStorage.getItem(storageKey)); } catch { return null; } };
 const plannedPrompt = () => `${view.question.id}-${view.variant}`;
 
 function svg(name) {
@@ -37,6 +39,10 @@ function button(label, icon, disabled = false) {
 function applyView() {
   const phase = view.phase;
   document.body.dataset.state = phase;
+  show('backToTalk', picnic);
+  show('shopLink', !picnic);
+  show('practiceEntry', !picnic);
+  set('privacyCopy', tr(picnic ? 'picnicPrivacy' : 'privacy'));
   document.body.classList.toggle('demo', view.greeting);
   stage.dataset.state = ['speaking', 'listening', 'thinking'].includes(phase) ? phase : 'idle';
   show('visualCue', isActive() && Boolean(view.question));
@@ -58,8 +64,8 @@ function applyView() {
   $('mockCase').disabled = !isReady();
   show('mockOption', isReady() && view.question?.kind === 'preference');
   set('notice', tr(view.notice));
-  if (phase === 'intro') { set('heading', tr('talkOpening')); set('subheading', tr('talkSub')); button('talkStart', 'play', !view.mode); }
-  else if (phase === 'end') { set('heading', tr('talkEnd')); set('subheading', tr('talkEndSub')); button('playAgain', 'play'); }
+  if (phase === 'intro') { set('heading', tr(picnic ? 'picnicLink' : 'talkOpening')); set('subheading', tr(picnic ? 'picnicSub' : 'talkSub')); button('talkStart', 'play', !view.mode); }
+  else if (phase === 'end') { set('heading', tr(picnic ? (view.basketPacked ? 'picnicFinish' : 'picnicEndEarly') : 'talkEnd')); set('subheading', tr(picnic ? 'picnicFinishSub' : 'talkEndSub')); button('playAgain', 'play'); }
   else if (phase === 'opening') { set('heading', tr('opening')); set('subheading', tr('allowMic')); button('openMic', 'mic', true); }
   else if (phase === 'listening') { set('heading', tr('speakNow')); set('subheading', tr('doneTip')); button('doneSpeaking', 'stop'); }
   else if (phase === 'thinking') { set('heading', tr('thinking')); set('subheading', tr('thinkingSub')); button('wait', 'sound', true); }
@@ -84,8 +90,9 @@ function paintProgress() {
   });
 }
 function buildChoices() {
-  $('choices').replaceChildren();
+  $('choices').replaceChildren(); $('mockOption').replaceChildren();
   for (const option of view.question.options) {
+    const mock = document.createElement('option'); mock.value = option; mock.textContent = option; $('mockOption').append(mock);
     const pick = document.createElement('button');
     pick.type = 'button'; pick.className = 'choice'; pick.lang = 'en'; pick.dir = 'ltr';
     const name = document.createElement('span'); name.textContent = option;
@@ -129,7 +136,7 @@ async function loadQuestion(pending) {
   const next = await pending;
   if (!next) { await endChat(); return; }
   view.question = next.question; view.variant = next.variant;
-  view.attempt = 0; view.helped = false; view.support = false;
+  view.attempt = 0; view.helped = false; view.support = picnic && view.question.kind === 'preference';
   view.report.topics.add(next.question.topic);
   markAsked(view.deck, next.question); buildChoices();
   narrator.clip(plannedPrompt());
@@ -137,11 +144,13 @@ async function loadQuestion(pending) {
 }
 async function startChat() {
   if (!view.mode || isActive()) return;
-  view.deck = newDeck(view.data); view.completed = 0; view.closing = false; view.question = null;
+  view.basketPacked = false;
+  view.deck = newDeck(view.data, lesson); view.completed = 0; view.closing = false; view.question = null;
   view.report = { mode: view.mode, heard: 0, assisted: 0, skipped: 0, unclear: 0, timings: [], topics: new Set() };
   view.greeting = true;
   const pending = requestNext();
-  await playClip('welcome');
+  if (picnic) { view.question = view.data.questions.find((q) => q.id === 'picnic-pick'); }
+  await playClip(picnic ? 'picnic-welcome' : 'welcome');
   view.greeting = false;
   await loadQuestion(pending);
 }
@@ -149,7 +158,8 @@ async function conclude(result, option = null, release = null) {
   const q = view.question;
   const branch = q.branches?.[option];
   const spoken = ['correct', 'short'].includes(result);
-  const assisted = view.helped || view.support || result === 'picture';
+  const assisted = view.helped || result === 'picture' || (view.support && !(picnic && q.kind === 'preference'));
+  if (picnic && q.id !== 'picnic-pick' && result !== 'skip') view.basketPacked = true;
   if (spoken) view.report.heard++;
   if (assisted && result !== 'skip') view.report.assisted++;
   if (result === 'skip') view.report.skipped++;
@@ -159,8 +169,8 @@ async function conclude(result, option = null, release = null) {
   const pending = view.completed >= view.data.rounds ? null : requestNext();
   if (branch) await animate(`${q.id}-${option}-ack`, branch.ack, 'reply', release);
   else if (result === 'short' && q.example) await animate(`${q.id}-example`, q.example, 'reply', release);
-  else if (result === 'correct' && q.ack) await animate(`${q.id}-ack`, q.ack, 'reply', release);
-  else await playClip(result === 'skip' ? 'switch' : result === 'picture' ? 'picture' : 'accepted', release);
+  else if ((result === 'correct' || (picnic && result === 'picture')) && q.ack) await animate(`${q.id}-ack`, q.ack, 'reply', release);
+  else if (!(picnic && result === 'skip')) await playClip(result === 'skip' ? 'switch' : result === 'picture' ? 'picture' : 'accepted', release);
   if (pending) { await WAIT(180); await loadQuestion(pending); }
   else await endChat();
 }
@@ -246,9 +256,9 @@ async function endChat() {
   if (view.closing) return;
   view.closing = true;
   view.question = null;
-  await playClip('bye');
+  await playClip(picnic && view.basketPacked ? 'picnic-bye' : 'bye');
   view.report.topics = [...view.report.topics];
-  try { localStorage.setItem(storageKey, JSON.stringify(view.report)); } catch {}
+  if (!picnic) { try { localStorage.setItem(storageKey, JSON.stringify(view.report)); } catch {} }
   enter('end');
   $('summaryTitle').setAttribute('tabindex', '-1');
   $('summaryTitle').focus({ preventScroll: true });
@@ -264,6 +274,7 @@ function renderSummary(report) {
     const count = document.createElement('strong'); count.textContent = Number.isInteger(report[key]) ? report[key] : 0;
     row.append(count, document.createTextNode(tr(id))); $('summaryRows').append(row);
   }
+  show('clearSummary', !picnic);
   set('metrics', report.mode === 'mock' ? tr('mockMetrics') : metricsLine(Array.isArray(report.timings) ? report.timings : []));
 }
 
@@ -277,7 +288,7 @@ $('hint').addEventListener('click', useHint);
 $('skip').addEventListener('click', () => { if (isReady()) conclude('skip'); });
 $('endNow').addEventListener('click', () => { if (isReady()) endChat(); });
 $('clearSummary').addEventListener('click', () => {
-  try { localStorage.removeItem(storageKey); } catch {}
+  if (!picnic) { try { localStorage.removeItem(storageKey); } catch {} }
   view.report = null; renderSummary(null);
 });
 document.addEventListener('visibilitychange', () => {
@@ -286,12 +297,12 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 window.addEventListener('pagehide', () => { view.mic?.close(); view.turn?.abort(); narrator.stop(); });
-localize(() => { document.title = tr('brand'); applyView(); });
+localize(() => { document.title = tr(picnic ? 'picnicLink' : 'brand'); applyView(); });
 
 try {
   const [config, data] = await Promise.all([fetch('/api/config').then((r) => r.json()), fetch('/dialogue.json').then((r) => r.json())]);
   if (!['mock', 'voice'].includes(config.mode) || !Array.isArray(data.questions)) throw new Error('missing content');
-  view.mode = config.mode; view.data = data;
+  view.mode = config.mode; view.data = picnic ? {...data, rounds: 2} : data;
   for (const key of Object.keys(data.clips)) narrator.clip(key);
   for (const question of data.questions) {
     for (const choice of [0, 1]) narrator.clip(`${question.id}-${choice}`);

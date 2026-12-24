@@ -80,6 +80,22 @@ class ConversationTests(unittest.TestCase):
             self.assertEqual(result[3], 'full-fallback')
             self.assertFalse(_short_window.get())
 
+    def test_picnic_request_distinguishes_items_and_polite_phrase(self):
+        for test_id, words, expected in (
+            ('picnic-pick', 'An apple.', ('correct', 'apple')),
+            ('picnic-pick', 'Some water.', ('correct', 'water')),
+            ('picnic-pick', 'An apple and water.', ('unclear', None)),
+            ('picnic-pick', 'No apple.', ('unclear', None)),
+            ('picnic-water', 'Some water.', ('short', 'water')),
+            ('picnic-water', 'Water please.', ('correct', 'water')),
+            ('picnic-water', 'An apple, please.', ('other', None)),
+            ('picnic-water', 'Apple or water, please.', ('unclear', None)),
+            ('picnic-apple', "I don't want an apple.", ('unclear', None)),
+            ('picnic-apple', 'Please, an apple.', ('correct', 'apple')),
+        ):
+            with self.subTest(words=words, question=test_id):
+                self.assertEqual(evaluate(QUESTIONS[test_id], SpeechResult(words, -0.15, 0.1, 10)), expected)
+
     def test_only_curated_model_choice(self):
         class FakeOllama:
             def __init__(self, answer): self.answer = answer
