@@ -1,6 +1,7 @@
 """Record a short English phrase, print diagnostics, optionally save scores locally."""
 import argparse
 import csv
+import os
 import sys
 from pathlib import Path
 
@@ -71,8 +72,12 @@ def main():
                 continue
             result, item, please = report(model, np.concatenate(data)[:128000], expected)
             if index:
+                actual = input('Adult: what did the speaker say? [t]arget item / [o]ther item / [s]ilence / Return if unsure: ').strip().lower()
+                assisted = input('Adult: did you need to repeat or coach beyond the initial prompt? [y]es / [n]o / Return if unsure: ').strip().lower()
                 row = {'participant': args.label, 'trial': index, 'target': expected, 'expected_match': intended,
                        'recognized_match': item, 'recognized_please': please,
+                       'adult_heard': {'t': 'target', 'o': 'other', 's': 'silence'}.get(actual, 'unsure'),
+                       'extra_coaching': {'y': 'yes', 'n': 'no'}.get(assisted, 'unsure'),
                        'logprob': result.logprob, 'no_speech': result.no_speech, 'stt_ms': result.ms}
                 if args.save_transcripts:
                     # JSON string is escaped and never interpreted as a CSV formula.
@@ -87,14 +92,17 @@ def main():
     if rows:
         positive = [row for row in rows if row['expected_match']]
         negative = [row for row in rows if not row['expected_match']]
-        print(f"Item recalls: {sum(row['recognized_match'] for row in positive)}/{len(positive)}; off-target passes: {sum(row['recognized_match'] for row in negative)}/{len(negative)}")
+        print(f"Prompt matches: {sum(row['recognized_match'] for row in positive)}/{len(positive)}; off-target prompt passes: {sum(row['recognized_match'] for row in negative)}/{len(negative)}")
+        target = [row for row in rows if row['adult_heard'] == 'target']
+        other = [row for row in rows if row['adult_heard'] in ('other', 'silence')]
+        print(f"Against adult observation: heard target {sum(row['recognized_match'] for row in target)}/{len(target)}; falsely heard target {sum(row['recognized_match'] for row in other)}/{len(other)}")
         if args.log:
             # Exclusive create avoids overwriting or mixing prior runs.
-            with args.log.open('x', newline='', encoding='utf-8') as output:
+            with open(args.log, 'x', newline='', encoding='utf-8',
+                      opener=lambda path, flags: os.open(path, flags, 0o600)) as output:
                 writer = csv.DictWriter(output, fieldnames=list(rows[0]))
                 writer.writeheader()
                 writer.writerows(rows)
-            args.log.chmod(0o600)
             print(f'Local scores saved to {args.log}')
 
 
