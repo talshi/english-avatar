@@ -66,6 +66,23 @@ def evaluate(question, speech):
     return outcome, question['answer'] if outcome in ('correct', 'short') else None
 
 
+def verified_short_answer(question, speech):
+    """The shortcut is for clear, exact authored answers, not a new scoring policy."""
+    if (speech.logprob is None or speech.logprob < -0.5 or
+            speech.no_speech is None or speech.no_speech > 0.25):
+        return None
+    outcome, option = evaluate(question, speech)
+    if outcome not in {'correct', 'short'} or option is None:
+        return None
+    phrase = clean(speech.text)
+    if question.get('kind') == 'preference':
+        candidates = {clean(x) for x in question['branches'][option]['forms']}
+        candidates |= {f'{lead} {x}' for lead in ('i like', 'i love', 'i choose') for x in tuple(candidates)}
+    else:
+        candidates = set(map(clean, question['forms'])) | set(map(clean, question.get('shortForms', [])))
+    return (outcome, option) if phrase in candidates else None
+
+
 def next_pick(model, opener, choices, reason):
     """Return a vetted ID and authored phrasing. Untrusted model output cannot change content."""
     if not choices:

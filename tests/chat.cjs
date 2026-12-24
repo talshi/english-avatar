@@ -6,7 +6,10 @@ const port = voice ? 18864 : 18863;
 const origin = `http://127.0.0.1:${port}`;
 const args = ['server.py', '--port', String(port)];
 if (!voice) args.push('--mock');
-else if (process.env.MODEL_DIR) args.push('--model-dir', process.env.MODEL_DIR);
+else {
+  if (process.env.MODEL_DIR) args.push('--model-dir',process.env.MODEL_DIR);
+  if (process.env.STT_WINDOW) args.push('--stt-window',process.env.STT_WINDOW);
+}
 const server = spawn(process.env.TEST_PYTHON || 'python3', args, { stdio:['ignore','inherit','inherit'] });
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -35,10 +38,11 @@ async function main() {
     const launchChat = async () => { await page.goto(origin); await page.locator('#primary:enabled').waitFor(); await press(); assert.match(await ready(), /Cat or dog/); };
     const answer = async (value = 'correct', option = '') => {
       if(!voice) { await page.selectOption('#mockCase', value); if(option) await page.selectOption('#mockOption',option); }
-      await press(); await state('listening'); if(voice) await wait(4300);
+      await press(); await state('listening'); if(voice) await wait(Number(process.env.MIC_MS || 4300));
       const sent = page.waitForResponse(r=>r.url().endsWith('/api/chat-turn'));
-      await press(); await state('thinking');
-      const data = await (await sent).json();
+      await press(); if (!voice) await state('thinking');
+      const res = await sent;
+      const data = await res.json();
       return data;
     };
     await page.goto(origin); await page.locator('#primary:enabled').waitFor();
@@ -59,6 +63,8 @@ async function main() {
       assert.equal(data.route,'voice');
       assert.equal(data.result, 'correct', JSON.stringify(data));
       assert.equal(data.option, 'dog', JSON.stringify(data));
+      if (process.env.EXPECT_WINDOW) assert.equal(data.sttWindow, process.env.EXPECT_WINDOW, JSON.stringify(data));
+      assert.deepEqual(Object.keys(data).sort(), ['clip','option','result','route','sttMs','sttWindow'].sort());
       await page.getByText('You like dogs! I like to watch them run.',{exact:true}).waitFor();
       assert.match(await ready(), /Can a dog run/);
       await page.locator('#endNow').click(); await state('end');

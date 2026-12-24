@@ -1,8 +1,9 @@
 import unittest
+from unittest.mock import patch
 from io import BytesIO
 import json
-from dialogue import QUESTIONS, evaluate, next_pick
-from speech import SpeechResult
+from dialogue import QUESTIONS, evaluate, next_pick, verified_short_answer
+from speech import SpeechResult, _short_window, transcribe_chat
 from server import heard, model_retry
 
 
@@ -45,6 +46,39 @@ class ConversationTests(unittest.TestCase):
         for key, spoken, expected in cases:
             with self.subTest(spoken=spoken):
                 self.assertEqual(evaluate(QUESTIONS[key], SpeechResult(spoken, -0.15, 0.1, 10)), expected)
+
+    def test_experimental_path_requires_clear_authored_reply(self):
+        q = QUESTIONS['pet-pick']
+        for words, score, silent, expected in (
+            ('I like dogs.', -0.2, .05, ('correct', 'dog')),
+            ('Cat.', -0.2, .05, ('correct', 'cat')),
+            ('Cat.', -0.6, .05, None),
+            ('Cat.', -0.2, .3, None),
+            ('I do not like cats.', -0.2, .05, None),
+            ('Both cats and dogs.', -0.2, .05, None),
+            ('', None, None, None),
+        ):
+            with self.subTest(words=words, score=score, silent=silent):
+                self.assertEqual(verified_short_answer(q, SpeechResult(words, score, silent, 5)), expected)
+
+    def test_full_fallback_does_not_inherit_experimental_window(self):
+        class BoundedClip:
+            ndim, size = 1, 16000
+        q = QUESTIONS['pet-pick']
+        for failure in (False, True):
+            calls = []
+            def fake_recognizer(model, audio):
+                short = _short_window.get()
+                calls.append(short)
+                if short and failure:
+                    raise RuntimeError('unsupported shape')
+                return SpeechResult('Maybe.' if short else 'I like dogs.', -.1, .01, 15)
+            with patch('speech.transcribe', side_effect=fake_recognizer):
+                result = transcribe_chat(None, BoundedClip(), lambda speech, short: verified_short_answer(q, speech) if short else evaluate(q, speech), fast=True)
+            self.assertEqual(calls, [True, False])
+            self.assertEqual(result[:2], ('correct', 'dog'))
+            self.assertEqual(result[3], 'full-fallback')
+            self.assertFalse(_short_window.get())
 
     def test_only_curated_model_choice(self):
         class FakeOllama:

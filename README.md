@@ -29,6 +29,18 @@ python3 server.py --mock
 
 Open the same URL. The development menu lets you simulate a recognized answer, a shorter phrase, a different known answer, silence, or a lost voice service. In the first question the small mock-option menu chooses `cat` or `dog`. The shop has its own demo menu. Nothing is recorded and the summary labels mock runs.
 
+### Compare response timing on your Mac
+
+Start with the normal command above. Try the same five to ten short replies on two warm runs and note wrong/missed replies as well as the median in the adult panel. That timer ends at the first audible part of Pipkin’s answer. It does not measure the gap before tapping Done.
+
+For a separate trial, stop the server and start it with:
+
+```sh
+python server.py --stt-window auto
+```
+
+This tests the same local Whisper Small model with a shorter encoder input for clean, authored replies. The full input stays the default; experimental mode can decode twice and be **slower** when it falls back. A Linux synthetic comparison is not a prediction for Apple Silicon or children. `tests/voice_matrix.py` compares canonical answers and warm decode times using locally synthesized fixtures, without a microphone.
+
 ### Optional local Ollama selector
 
 Use the exact tag of an installed local model and start your normal local Ollama service. The loop works without Ollama. To compare its bounded selection mode with the default rules:

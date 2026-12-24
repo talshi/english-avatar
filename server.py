@@ -11,8 +11,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
 
-from dialogue import CHAT_CASES, QUESTIONS, evaluate, next_pick
-from speech import DEFAULT_MODEL, load_model, phrase_flags, transcribe
+from dialogue import CHAT_CASES, QUESTIONS, evaluate, next_pick, verified_short_answer
+from speech import DEFAULT_MODEL, load_model, phrase_flags, transcribe, transcribe_chat
 
 WEB = Path(__file__).resolve().parent / 'web'
 MAX_SAMPLES = 8 * 16000
@@ -143,11 +143,18 @@ class Handler(BaseHTTPRequestHandler):
             pcm = np.frombuffer(data, dtype='<i2').astype(np.float32) / 32768.0
             if math.sqrt(float(np.mean(pcm * pcm))) < 0.001:
                 return self.send_json(200, {'result': 'unclear' if conversation else 'no_speech', 'clip': 'retry', 'sttMs': 0, 'route': 'voice'})
+            if conversation:
+                result, option, elapsed, window = transcribe_chat(
+                    self.server.whisper, pcm,
+                    lambda speech, short: verified_short_answer(question, speech) if short else evaluate(question, speech),
+                    fast=self.server.short_turns)
+                self.send_json(200, {'result': result, 'option': option, 'clip': None, 'sttMs': elapsed, 'route': 'voice', 'sttWindow': window})
+                return
             speech = transcribe(self.server.whisper, pcm)
-            outcome, option = evaluate(question, speech) if conversation else (heard(speech.text, expected), None)
-            clip = model_retry(self.server.ollama_model, expected, bool(speech.text)) if not conversation and outcome in ('miss', 'no_speech') else None
+            outcome = heard(speech.text, expected)
+            clip = model_retry(self.server.ollama_model, expected, bool(speech.text)) if outcome in ('miss', 'no_speech') else None
             # Do not return or store transcripts in the lesson. The pilot shows them separately.
-            self.send_json(200, {'result': outcome, 'option': option, 'clip': clip, 'sttMs': speech.ms, 'route': 'voice'})
+            self.send_json(200, {'result': outcome, 'option': None, 'clip': clip, 'sttMs': speech.ms, 'route': 'voice'})
         except (ConnectionError, TimeoutError):
             return
         except Exception:
@@ -183,6 +190,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mock', action='store_true')
     parser.add_argument('--model-dir', type=Path, default=DEFAULT_MODEL)
+    parser.add_argument('--stt-window', choices=('full', 'auto'), default='full', help='auto is experimental: try a shorter encoder window before the standard one.')
     parser.add_argument('--ollama-model', help='Installed LOCAL model tag, exact name from ollama list. Skip for deterministic retry clips.')
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8765)
@@ -201,6 +209,7 @@ def main():
         parser.error('Use the exact tag of an installed local Ollama model, not a cloud tag.')
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.slot = threading.Lock()
+    server.short_turns = args.stt_window == 'auto'
     server.mock, server.tls, server.ollama_model = args.mock, bool(args.cert), args.ollama_model
     port = server.server_port
     server.hosts = {f'{args.host}:{port}'}
@@ -215,7 +224,10 @@ def main():
         server.whisper = load_model(args.model_dir)
         # Warm model once so the first child turn avoids session setup costs.
         import numpy as np
-        transcribe(server.whisper, np.zeros(6400, dtype=np.float32))
+        silence = np.zeros(6400, dtype=np.float32)
+        transcribe(server.whisper, silence)
+        if server.short_turns:
+            transcribe_chat(server.whisper, silence, lambda result, short: ('warm', None), fast=True)
     print(f"{'Mock' if args.mock else 'Voice'} mode: {'https' if args.cert else 'http'}://{args.host}:{port}", flush=True)
     try:
         server.serve_forever()
