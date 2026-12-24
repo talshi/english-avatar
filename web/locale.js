@@ -3,6 +3,16 @@ let selected = 'he';
 try { if (localStorage.getItem(key) === 'en') selected = 'en'; } catch {}
 
 const dictionary = {
+  practiceLink: ['מִשְׂחַק שְׁמִיעָה', 'Listening game'], practiceHeading: ['מָה הַחַיָּה עוֹשָׂה?', 'What is the animal doing?'],
+  practiceIntro: ['מַקְשִׁיבִים לְפִיפְּקִין וּבוֹחֲרִים תְּמוּנָה.', 'Listen to Pipkin, then tap a picture.'],
+  practiceWatch: ['מִסְתַּכְּלִים וּמַקְשִׁיבִים', 'Watch and listen'], practicePick: ['בּוֹחֲרִים תְּמוּנָה', 'Tap a picture'],
+  practiceRetry: ['נִשְׁמַע שׁוּב?', 'Hear it again?'], practiceWorked: ['מָצָאנוּ!', 'You found it!'],
+  practiceEnd: ['שִׂחַקְנוּ עִם פִּיפְּקִין', 'You played with Pipkin'], practiceNoSound: ['לֹא שָׁמַעְנוּ קוֹל. בִּדְקוּ אֶת הָעָצְמָה וְנַסּוּ שׁוּב.', 'No sound played. Check the volume and try again.'],
+  practicePrivacy: ['אֵין מִיקְרוֹפוֹן וְלֹא נִשְׁמָר סִכּוּם.', 'No microphone. This activity does not save a report.'],
+  practiceIndependent: ['בחירות מתאימות אחרי שמיעה, לפני ניסיון אחר או רמז:', 'Matching first picture choices after listening, without a hint:'],
+  practiceSupported: ['בחירות מתאימות אחרי רמז או ניסיון נוסף:', 'Matching picture choices after a hint or another try:'],
+  practiceSkipped: ['בחירות שדילגנו עליהן:', 'Skipped turns:'],
+  practiceCaveat: ['בחירה בתמונה אינה דיבור או הוכחת שליטה. שתי תמונות משאירות מקום לניחוש.', 'A picture choice is not speaking or proof of mastery. With two pictures, a guess can be right.'],
   brand: ['פּוֹקֶט אַנְגְּלִית', 'Pocket English'],
   shopBrand: ['חֲנוּת הַחַיּוֹת', 'Pocket Pet Shop'], shopLink: ['חֲנוּת הַחַיּוֹת', 'Pet Shop'], talkLink: ['לַשִּׂיחָה', 'Back to talk'],
   stepOne: ['אֹכֶל', 'Feed Button'], stepTwo: ['מַיִם', 'Give water'], shopKicker: ['פְּעִילוּת', 'ACTIVITY'],

@@ -42,16 +42,27 @@ def main():
     parser.add_argument('--kokoro-voices', type=Path)
     parser.add_argument('--voice', default='af_heart')
     parser.add_argument('--conversation-only', action='store_true')
+    parser.add_argument('--practice-only', action='store_true', help='Generate the listening activity clips only.')
     voices = parser.add_mutually_exclusive_group()
     voices.add_argument('--hebrew-voice', help='Optional macOS voice name, e.g. Carmit')
     voices.add_argument('--hebrew-piper', type=Path, help='Path to the Piper Noa ONNX model (JSON beside it)')
     args = parser.parse_args()
+    if args.practice_only and (not args.kokoro_model or args.conversation_only or args.hebrew_piper or args.hebrew_voice):
+        parser.error('--practice-only needs Kokoro paths and no other output mode.')
     if bool(args.kokoro_model) != bool(args.kokoro_voices):
         parser.error('Provide both Kokoro paths, or neither for Hebrew cards only.')
     lines = json.loads((ROOT / 'web' / 'lines.json').read_text(encoding='utf-8'))
     if args.kokoro_model:
         from kokoro_onnx import Kokoro
         tts = Kokoro(str(args.kokoro_model), str(args.kokoro_voices))
+        if not args.conversation_only:
+            practice = json.loads((ROOT / 'web' / 'practice.json').read_text(encoding='utf-8'))
+            practice_path = AUDIO / 'practice'
+            practice_path.mkdir(exist_ok=True)
+            for name, text in practice.items():
+                save_english(tts, text, args.voice, practice_path / f'{name}.wav')
+        if args.practice_only:
+            return
         if not args.conversation_only:
             for name, text in lines.items():
                 if not name.startswith('hint'):

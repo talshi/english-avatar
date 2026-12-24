@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מִשְׂחַק שְׁמִיעָה</title><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><script type="module" src="/practice.js"></script></head>
+<body class="practice">
+<header class="top"><div class="brand" data-i18n="brand">פּוֹקֶט אַנְגְּלִית</div><nav class="top-nav" data-i18n-label="nav"><a class="local" href="/" data-i18n="talkLink">לַשִּׂיחָה</a><button type="button" class="local" id="langToggle" lang="en">English</button></nav></header>
+<main><div class="step-row"><span data-i18n="practiceLink">מִשְׂחַק שְׁמִיעָה</span><span dir="ltr" id="practiceStep" aria-live="polite"></span></div>
+<section class="stage talk-stage practice-stage" data-i18n-label="sceneArea"><div class="stage-label" data-i18n="shortEnglish">אַנְגְּלִית בַּהַתְחָלָה</div></section>
+<section class="play-panel" data-i18n-label="controlsArea">
+<div class="prosody"><h1 id="heading"></h1><p id="subheading" data-i18n="practiceIntro"></p></div>
+<div id="practicePictures" class="practice-pictures" hidden></div>
+<div id="notice" role="status"></div>
+<div class="actions"><button id="practiceMain" type="button" class="primary" disabled></button><button id="practiceReplay" type="button" class="secondary" hidden data-i18n="hear"></button><button id="practiceHint" type="button" class="secondary" hidden data-i18n="hint"></button><button id="practiceSkip" type="button" class="quiet-link" hidden data-i18n="skipQuestion"></button></div>
+</section>
+<section id="practiceReport" class="summary" hidden aria-labelledby="parentTitle"><h2 id="parentTitle" tabindex="-1" data-i18n="parentTitle"></h2><div id="practiceResults"></div><p data-i18n="practiceCaveat"></p></section>
+</main><footer data-i18n="practicePrivacy"></footer>
+</body></html>

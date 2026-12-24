@@ -2,6 +2,8 @@
 
 A private voice-first English prototype for young beginners. The home screen opens a short conversation with Pipkin, an animated red panda. The child hears an English question, answers out loud, and gets a specific English reply and a related follow-up. Interface controls start in Hebrew, with an English toggle. The original two-task **Pocket Pet Shop** activity is kept at `/shop`; use the navigation link to try it separately.
 
+The optional **Listening game** at `/practice` teaches “jump” and “run”, then asks the child to pick a matching illustration with different animals. It uses no microphone and saves no results. [The first five oral practices](curriculum/FIRST-SESSIONS.md) show what is playable and what is planned.
+
 The [curriculum map](curriculum/README.md) ties planned Pre-A1 and A1 content to CEFR actions and the Cambridge word lists. The current conversation uses supported Pre-A1 content, with simpler or more demanding Pre-A1 prompts within the same run. No child level is assigned or saved.
 
 ## 1. Start with the voice gate
@@ -85,4 +87,4 @@ No child accounts, external requests from the page, or transcript/audio persiste
 python -m unittest discover -s tests -v
 ```
 
-`tests/chat.cjs` and `tests/browser.cjs` use Playwright and Chromium to validate the conversation and the pet shop, respectively. See `TEST_MODE` and `MIC_WAV` in the test files for synthetic microphone verification. Neither dependency is needed to play. `make_audio.py` can regenerate prerecorded dialogue from the JSON content files. See [asset credits](credits/README.md).
+`tests/chat.cjs`, `tests/practice.cjs`, and `tests/browser.cjs` use Playwright and Chromium to validate the conversation, listening game, and pet shop. See `TEST_MODE` and `MIC_WAV` in the test files for synthetic microphone verification. Neither dependency is needed to play. `make_audio.py` can regenerate prerecorded dialogue from the JSON content files. See [asset credits](credits/README.md).
