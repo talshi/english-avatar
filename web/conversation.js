@@ -1,0 +1,302 @@
+import { mountArt } from './art.js';
+import { candidates, markAsked, newDeck, respond } from './deck.js';
+import { chooseCopy, localize, metricsLine, tr } from './locale.js';
+import { Mic } from './mic.js';
+import { Narrator } from './narrator.js';
+
+const $ = (id) => document.getElementById(id);
+const stage = document.querySelector('.talk-stage');
+mountArt(stage);
+const narrator = new Narrator('/audio/talk', stage.querySelector('.mouth'));
+const storageKey = 'pocket-english:chat-summary:v1';
+const validOutcomes = new Set(['correct', 'short', 'other', 'unclear', 'unavailable']);
+const WAIT = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const supportedTopics = new Set(['topicAnimals', 'topicFood', 'topicToys']);
+const view = { phase: 'intro', mode: '', data: null, mic: null, deck: null, question: null, variant: 0, attempt: 0, helped: false,
+  support: false, completed: 0, report: null, caption: '', captionKind: 'reply', notice: '', greeting: false, turn: null, closing: false };
+const isReady = () => view.phase === 'ready';
+const isActive = () => !['intro', 'end'].includes(view.phase);
+const show = (id, value) => { $(id).hidden = !value; };
+const set = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
+const readReport = () => { try { return JSON.parse(localStorage.getItem(storageKey)); } catch { return null; } };
+const plannedPrompt = () => `${view.question.id}-${view.variant}`;
+
+function svg(name) {
+  const namespace = 'http://www.w3.org/2000/svg';
+  const icon = document.createElementNS(namespace, 'svg');
+  const use = document.createElementNS(namespace, 'use');
+  use.setAttribute('href', `#${name}`);
+  icon.setAttribute('aria-hidden', 'true'); icon.append(use);
+  return icon;
+}
+function button(label, icon, disabled = false) {
+  set('primaryText', tr(label));
+  $('primaryIcon').setAttribute('href', `#${icon}`);
+  $('primary').disabled = disabled;
+}
+function applyView() {
+  const phase = view.phase;
+  document.body.dataset.state = phase;
+  document.body.classList.toggle('demo', view.greeting);
+  stage.dataset.state = ['speaking', 'listening', 'thinking'].includes(phase) ? phase : 'idle';
+  show('visualCue', isActive() && Boolean(view.question));
+  if (view.question) $('visualIcon').setAttribute('href', `#${view.question.visual}`);
+  show('caption', Boolean(view.caption) && isActive());
+  set('captionText', view.caption);
+  set('captionSpeaker', tr(view.captionKind === 'question' ? 'englishCaption' : 'talkReply'));
+  show('kicker', isActive() && Boolean(view.question));
+  set('kicker', tr(view.question?.topic ?? ''));
+  show('replay', Boolean(view.question) && isActive()); $('replay').disabled = !isReady();
+  show('hint', Boolean(view.question) && isActive()); $('hint').disabled = !isReady();
+  show('secondaryActions', Boolean(view.question) && isActive());
+  $('skip').disabled = !isReady(); $('endNow').disabled = !isReady();
+  show('choices', Boolean(view.question) && view.support && isActive());
+  $('choices').querySelectorAll('button').forEach((el) => { el.disabled = !isReady(); });
+  show('hintCard', Boolean(view.question) && view.helped && isActive());
+  if (view.question) set('hintCard', chooseCopy(view.question.hint, view.question.hintEnglish));
+  show('mockControls', view.mode === 'mock' && phase !== 'end');
+  $('mockCase').disabled = !isReady();
+  show('mockOption', isReady() && view.question?.kind === 'preference');
+  set('notice', tr(view.notice));
+  if (phase === 'intro') { set('heading', tr('talkOpening')); set('subheading', tr('talkSub')); button('talkStart', 'play', !view.mode); }
+  else if (phase === 'end') { set('heading', tr('talkEnd')); set('subheading', tr('talkEndSub')); button('playAgain', 'play'); }
+  else if (phase === 'opening') { set('heading', tr('opening')); set('subheading', tr('allowMic')); button('openMic', 'mic', true); }
+  else if (phase === 'listening') { set('heading', tr('speakNow')); set('subheading', tr('doneTip')); button('doneSpeaking', 'stop'); }
+  else if (phase === 'thinking') { set('heading', tr('thinking')); set('subheading', tr('thinkingSub')); button('wait', 'sound', true); }
+  else if (phase === 'speaking') { set('heading', tr(view.captionKind === 'question' ? 'talkAsks' : 'talkReply')); set('subheading', tr(view.greeting ? 'talkSub' : '')); button('listen', 'sound', true); }
+  else { set('heading', tr('talkReady')); set('subheading', tr(view.support ? 'talkReadySub' : 'talkReadyVoice')); button('talkButton', 'mic'); }
+  paintProgress();
+  renderSummary(phase === 'end' ? view.report : phase === 'intro' ? readReport() : null);
+}
+function enter(phase, notice = '') { view.phase = phase; view.notice = notice; applyView(); }
+function paintProgress() {
+  const list = $('chatProgress');
+  const visible = isActive() && Boolean(view.question);
+  show('chatProgress', visible);
+  if (!visible) return;
+  if (!list.children.length) {
+    for (let index = 0; index < view.data.rounds; index++) list.append(document.createElement('li'));
+  }
+  [...list.children].forEach((el, index) => {
+    el.dataset.done = String(index < view.completed);
+    el.setAttribute('aria-label', chooseCopy(`תור ${index + 1}`, `Turn ${index + 1}`));
+    if (index === view.completed) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
+  });
+}
+function buildChoices() {
+  $('choices').replaceChildren();
+  for (const option of view.question.options) {
+    const pick = document.createElement('button');
+    pick.type = 'button'; pick.className = 'choice'; pick.lang = 'en'; pick.dir = 'ltr';
+    const name = document.createElement('span'); name.textContent = option;
+    pick.append(svg(option), name); pick.addEventListener('click', () => choose(option));
+    $('choices').append(pick);
+  }
+}
+async function animate(id, label, kind = 'reply', release = null) {
+  view.caption = label; view.captionKind = kind; enter('speaking');
+  try {
+    const ok = await narrator.play(id, release ? (moment) => {
+      if (view.mode === 'voice') view.report.timings.push(Math.round(moment - release));
+    } : null);
+    if (!ok) { set('notice', tr('noSound')); await WAIT(850); }
+  } catch { set('notice', tr('noSound')); await WAIT(850); }
+}
+const playClip = (id, release = null) => animate(id, view.data.clips[id], 'reply', release);
+async function askQuestion() {
+  await animate(plannedPrompt(), view.question.prompts[view.variant], 'question');
+  enter('ready');
+}
+async function requestNext() {
+  const possible = candidates(view.deck);
+  if (!possible.length) return null;
+  const fallback = { question: possible[0], variant: 0 };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 650);
+  try {
+    const response = await fetch('/api/next-question', {
+      method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: possible.map((q) => q.id), reason: view.deck.reason }),
+    });
+    if (!response.ok) return fallback;
+    const { id, variant } = await response.json();
+    const question = possible.find((q) => q.id === id);
+    return question && [0, 1].includes(variant) ? { question, variant } : fallback;
+  } catch { return fallback; }
+  finally { clearTimeout(timeout); }
+}
+async function loadQuestion(pending) {
+  const next = await pending;
+  if (!next) { await endChat(); return; }
+  view.question = next.question; view.variant = next.variant;
+  view.attempt = 0; view.helped = false; view.support = false;
+  view.report.topics.add(next.question.topic);
+  markAsked(view.deck, next.question); buildChoices();
+  narrator.clip(plannedPrompt());
+  await askQuestion();
+}
+async function startChat() {
+  if (!view.mode || isActive()) return;
+  view.deck = newDeck(view.data); view.completed = 0; view.closing = false; view.question = null;
+  view.report = { mode: view.mode, heard: 0, assisted: 0, skipped: 0, unclear: 0, timings: [], topics: new Set() };
+  view.greeting = true;
+  const pending = requestNext();
+  await playClip('welcome');
+  view.greeting = false;
+  await loadQuestion(pending);
+}
+async function conclude(result, option = null, release = null) {
+  const q = view.question;
+  const branch = q.branches?.[option];
+  const spoken = ['correct', 'short'].includes(result);
+  const assisted = view.helped || view.support || result === 'picture';
+  if (spoken) view.report.heard++;
+  if (assisted && result !== 'skip') view.report.assisted++;
+  if (result === 'skip') view.report.skipped++;
+  respond(view.deck, result === 'skip' ? 'unclear' : result, assisted, branch?.next ?? null);
+  view.completed++;
+  // Ask for the next approved question while the heard answer is acknowledged immediately.
+  const pending = view.completed >= view.data.rounds ? null : requestNext();
+  if (branch) await animate(`${q.id}-${option}-ack`, branch.ack, 'reply', release);
+  else if (result === 'short' && q.example) await animate(`${q.id}-example`, q.example, 'reply', release);
+  else if (result === 'correct' && q.ack) await animate(`${q.id}-ack`, q.ack, 'reply', release);
+  else await playClip(result === 'skip' ? 'switch' : result === 'picture' ? 'picture' : 'accepted', release);
+  if (pending) { await WAIT(180); await loadQuestion(pending); }
+  else await endChat();
+}
+function useHint() {
+  if (!isReady()) return;
+  view.helped = true; view.support = true;
+  applyView();
+}
+async function choose(option) {
+  if (!isReady()) return;
+  if (view.question.branches?.[option] || option === view.question.answer) {
+    await conclude('picture', option);
+  } else {
+    view.attempt++;
+    view.support = true; view.helped = true;
+    view.notice = 'notQuite'; applyView();
+  }
+}
+async function handleAnswer(outcome, option, release) {
+  if (!validOutcomes.has(outcome) || outcome === 'unavailable') {
+    view.support = true;
+    enter('ready', 'noMic');
+    return;
+  }
+  const q = view.question;
+  if (outcome === 'correct' || outcome === 'short') {
+    if (!q.options.includes(option)) { await handleAnswer('unclear', null, release); return; }
+    await conclude(outcome, option, release);
+    return;
+  }
+  view.attempt++;
+  if (outcome === 'unclear') view.report.unclear++;
+  if (outcome === 'other') respond(view.deck, 'other');
+  else respond(view.deck, 'unclear');
+  if (view.attempt >= 2) {
+    view.support = true;
+    await playClip('choices', release);
+    view.caption = q.prompts[view.variant]; view.captionKind = 'question';
+    enter('ready');
+  } else {
+    const repair = outcome === 'other' && q.repair;
+    if (repair) await animate(`${q.id}-repair`, repair, 'reply', release);
+    else await playClip(outcome === 'other' ? 'echo' : 'unclear', release);
+    view.variant = 1 - view.variant;
+    await askQuestion();
+  }
+}
+async function beginMic() {
+  if (!isReady()) return;
+  if (view.mode === 'mock') { enter('listening', 'mockRecording'); return; }
+  enter('opening');
+  try {
+    const context = narrator.setup();
+    if (!context) throw new Error('audio unavailable');
+    view.mic ??= new Mic(context);
+    await view.mic.start(() => sendTurn(), () => enter('listening', 'recording'));
+  } catch { view.support = true; enter('ready', 'noMic'); }
+}
+async function sendTurn() {
+  if (view.phase !== 'listening') return;
+  const release = performance.now();
+  enter('thinking');
+  const controller = new AbortController(); view.turn = controller;
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const mock = view.mode === 'mock';
+    const headers = { 'X-Question': view.question.id };
+    if (mock) {
+      headers['X-Mock-Case'] = $('mockCase').value;
+      headers['X-Mock-Option'] = $('mockOption').value;
+    } else headers['Content-Type'] = 'application/octet-stream';
+    const body = mock ? undefined : await view.mic.stop();
+    if (!mock && !body) { await handleAnswer('unclear', null, release); return; }
+    if (mock) await WAIT(350);
+    const response = await fetch('/api/chat-turn', { method: 'POST', headers, body, signal: controller.signal });
+    if (!response.ok) throw new Error('voice unavailable');
+    const data = await response.json();
+    if (!controller.signal.aborted) await handleAnswer(data.result, data.option, release);
+  } catch { if (view.phase === 'thinking') await handleAnswer('unavailable', null, release); }
+  finally { clearTimeout(timeout); if (view.turn === controller) view.turn = null; }
+}
+async function endChat() {
+  if (view.closing) return;
+  view.closing = true;
+  view.question = null;
+  await playClip('bye');
+  view.report.topics = [...view.report.topics];
+  try { localStorage.setItem(storageKey, JSON.stringify(view.report)); } catch {}
+  enter('end');
+  $('summaryTitle').setAttribute('tabindex', '-1');
+  $('summaryTitle').focus({ preventScroll: true });
+}
+function renderSummary(report) {
+  show('summary', Boolean(report));
+  if (!report) return;
+  const topics = Array.isArray(report.topics) ? report.topics.filter((x) => supportedTopics.has(x)) : [];
+  set('summaryTopics', topics.length ? `${tr('talkTopics')} ${topics.map(tr).join(chooseCopy(', ', ', '))}` : '');
+  $('summaryRows').replaceChildren();
+  for (const [key, id] of [['heard','correctSpoken'], ['assisted','assistedTurns'], ['skipped','skippedTurns'], ['unclear','unclearTurns']]) {
+    const row = document.createElement('div'); row.className = 'summary-row';
+    const count = document.createElement('strong'); count.textContent = Number.isInteger(report[key]) ? report[key] : 0;
+    row.append(count, document.createTextNode(tr(id))); $('summaryRows').append(row);
+  }
+  set('metrics', report.mode === 'mock' ? tr('mockMetrics') : metricsLine(Array.isArray(report.timings) ? report.timings : []));
+}
+
+$('primary').addEventListener('click', () => {
+  if (view.phase === 'intro' || view.phase === 'end') startChat();
+  else if (view.phase === 'ready') beginMic();
+  else if (view.phase === 'listening') sendTurn();
+});
+$('replay').addEventListener('click', () => { if (isReady()) askQuestion(); });
+$('hint').addEventListener('click', useHint);
+$('skip').addEventListener('click', () => { if (isReady()) conclude('skip'); });
+$('endNow').addEventListener('click', () => { if (isReady()) endChat(); });
+$('clearSummary').addEventListener('click', () => {
+  try { localStorage.removeItem(storageKey); } catch {}
+  view.report = null; renderSummary(null);
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && ['listening', 'opening'].includes(view.phase)) {
+    view.mic?.close(); enter('ready', 'stoppedMic');
+  }
+});
+window.addEventListener('pagehide', () => { view.mic?.close(); view.turn?.abort(); narrator.stop(); });
+localize(() => { document.title = tr('brand'); applyView(); });
+
+try {
+  const [config, data] = await Promise.all([fetch('/api/config').then((r) => r.json()), fetch('/dialogue.json').then((r) => r.json())]);
+  if (!['mock', 'voice'].includes(config.mode) || !Array.isArray(data.questions)) throw new Error('missing content');
+  view.mode = config.mode; view.data = data;
+  for (const key of Object.keys(data.clips)) narrator.clip(key);
+  for (const question of data.questions) {
+    for (const choice of [0, 1]) narrator.clip(`${question.id}-${choice}`);
+    for (const type of ['ack','repair','example']) if (question[type]) narrator.clip(`${question.id}-${type}`);
+    for (const option of Object.keys(question.branches || {})) narrator.clip(`${question.id}-${option}-ack`);
+  }
+  applyView();
+} catch { set('notice', tr('cannotStart')); }

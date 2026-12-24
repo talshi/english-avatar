@@ -1,4 +1,4 @@
-"""Pocket Pet Shop: same-origin local web server; no accounts or child data logs."""
+"""Pocket English: same-origin local server; no accounts or child data logs."""
 import argparse
 import ipaddress
 import json
@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
 
+from dialogue import CHAT_CASES, QUESTIONS, evaluate, next_pick
 from speech import DEFAULT_MODEL, load_model, phrase_flags, transcribe
 
 WEB = Path(__file__).resolve().parent / 'web'
@@ -75,8 +76,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Permissions-Policy', 'microphone=(self), camera=(), geolocation=()')
         self.send_header('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.end_headers()
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # The browser closed the tab or abandoned a speculative download.
 
     def send_json(self, status, obj):
         self.send_bytes(status, json.dumps(obj).encode(), FILE_TYPES['.json'])
@@ -90,7 +94,8 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == '/api/config':
             return self.send_json(200, {'mode': 'mock' if self.server.mock else 'voice'})
-        path = (WEB / ('index.html' if url.path == '/' else url.path.lstrip('/'))).resolve()
+        page = {'/': 'index.html', '/shop': 'shop.html'}.get(url.path, url.path.lstrip('/'))
+        path = (WEB / page).resolve()
         if not path.is_relative_to(WEB) or path.suffix not in FILE_TYPES or not path.is_file():
             return self.send_json(404, {'error': 'not found'})
         self.send_bytes(200, path.read_bytes(), FILE_TYPES[path.suffix])
@@ -99,16 +104,30 @@ class Handler(BaseHTTPRequestHandler):
         origin = f"{'https' if self.server.tls else 'http'}://{self.headers.get('Host')}"
         if not self.private_host() or self.headers.get('Origin') != origin:
             return self.send_json(403, {'error': 'same-origin requests only'})
-        if self.path != '/api/turn':
+        if self.path == '/api/next-question':
+            return self.choose_question()
+        if self.path not in ('/api/turn', '/api/chat-turn'):
             return self.send_json(404, {'error': 'not found'})
+        conversation = self.path == '/api/chat-turn'
         expected = self.headers.get('X-Lesson-Item')
-        if expected not in ITEMS:
-            return self.send_json(400, {'error': 'unknown item'})
+        question = QUESTIONS.get(self.headers.get('X-Question')) if conversation else None
+        if (conversation and question is None) or (not conversation and expected not in ITEMS):
+            return self.send_json(400, {'error': 'unknown activity target'})
         if self.server.mock:
             case = self.headers.get('X-Mock-Case')
-            if self.headers.get('Content-Length', '0') != '0' or case not in MOCK_CASES:
+            if self.headers.get('Content-Length', '0') != '0' or case not in (CHAT_CASES if conversation else MOCK_CASES):
                 return self.send_json(400, {'error': 'invalid mock case'})
-            return self.send_json(200, {'result': case, 'clip': 'retry', 'sttMs': 0, 'route': 'mock'})
+            if conversation and case == 'short' and not question.get('shortForms'):
+                case = 'unclear'
+            option = None
+            if conversation and case in ('correct', 'short'):
+                if question.get('kind') == 'preference':
+                    option = self.headers.get('X-Mock-Option')
+                    if option not in question['branches']:
+                        option = question['options'][0]
+                else:
+                    option = question['answer']
+            return self.send_json(200, {'result': case, 'option': option, 'clip': 'retry', 'sttMs': 0, 'route': 'mock'})
         if self.headers.get('Content-Type') != 'application/octet-stream' or self.headers.get('Transfer-Encoding'):
             return self.send_json(415, {'error': 'expected raw PCM'})
         size = self.headers.get('Content-Length', '')
@@ -123,18 +142,41 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(400, {'error': 'incomplete audio'})
             pcm = np.frombuffer(data, dtype='<i2').astype(np.float32) / 32768.0
             if math.sqrt(float(np.mean(pcm * pcm))) < 0.001:
-                return self.send_json(200, {'result': 'no_speech', 'clip': 'retry', 'sttMs': 0, 'route': 'voice'})
+                return self.send_json(200, {'result': 'unclear' if conversation else 'no_speech', 'clip': 'retry', 'sttMs': 0, 'route': 'voice'})
             speech = transcribe(self.server.whisper, pcm)
-            outcome = heard(speech.text, expected)
-            clip = model_retry(self.server.ollama_model, expected, bool(speech.text)) if outcome in ('miss', 'no_speech') else None
+            outcome, option = evaluate(question, speech) if conversation else (heard(speech.text, expected), None)
+            clip = model_retry(self.server.ollama_model, expected, bool(speech.text)) if not conversation and outcome in ('miss', 'no_speech') else None
             # Do not return or store transcripts in the lesson. The pilot shows them separately.
-            self.send_json(200, {'result': outcome, 'clip': clip, 'sttMs': speech.ms, 'route': 'voice'})
+            self.send_json(200, {'result': outcome, 'option': option, 'clip': clip, 'sttMs': speech.ms, 'route': 'voice'})
         except (ConnectionError, TimeoutError):
             return
         except Exception:
             self.send_json(503, {'error': 'voice service unavailable'})
         finally:
             self.server.slot.release()
+
+    def choose_question(self):
+        if self.headers.get('Content-Type') != 'application/json' or self.headers.get('Transfer-Encoding'):
+            return self.send_json(415, {'error': 'expected JSON'})
+        size = self.headers.get('Content-Length', '')
+        if not size.isascii() or not size.isdecimal() or len(size) > 4 or not 1 <= int(size) <= 1024:
+            return self.send_json(400, {'error': 'invalid selection size'})
+        try:
+            data = json.loads(self.rfile.read(int(size)))
+            if type(data) is not dict or set(data) != {'ids', 'reason'}:
+                raise ValueError('Use the selection shape without adding any user data')
+            ids, reason = data['ids'], data['reason']
+            if (type(ids) is not list or not 1 <= len(ids) <= 3
+                    or any(type(q) is not str or q not in QUESTIONS for q in ids)
+                    or len(set(ids)) != len(ids)
+                    or len({QUESTIONS[q]['band'] for q in ids}) != 1
+                    or reason not in ('first', 'same', 'more', 'support')):
+                raise ValueError('invalid selection')
+            model = None if self.server.mock else self.server.ollama_model
+            result = next_pick(model, OLLAMA, ids, reason)
+            self.send_json(200, result)
+        except (ValueError, TypeError, TimeoutError, ConnectionError):
+            return self.send_json(400, {'error': 'invalid selection'})
 
 
 def main():

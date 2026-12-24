@@ -1,68 +1,76 @@
-# Pocket Pet Shop
+# Pocket English
 
-A private, local proof of concept for spoken English: practice “a carrot, please,” then help Pipkin the shopkeeper feed Button and give him water. There are two tasks, no accounts and no child profiling. Allow about 3–5 minutes with an adult for the first run, including repetition and a chance to try the hint. A fast repeat run can finish sooner; there is no countdown except the mic's safety cutoff.
+A private voice-first English prototype for young beginners. The home screen opens a short conversation with Pipkin, an animated red panda. The child hears an English question, answers out loud, and gets a specific English reply and a related follow-up. Interface controls start in Hebrew, with an English toggle. The original two-task **Pocket Pet Shop** activity is kept at `/shop`; use the navigation link to try it separately.
 
-The [curriculum map](curriculum/README.md) connects planned Pre-A1 and A1 scenes to CEFR actions and verified Cambridge word lists. Only the pet shop pilot is built.
+The [curriculum map](curriculum/README.md) ties planned Pre-A1 and A1 content to CEFR actions and the Cambridge word lists. The current conversation uses supported Pre-A1 content, with simpler or more demanding Pre-A1 prompts within the same run. No child level is assigned or saved.
 
-## Start with the voice gate
+## 1. Start with the voice gate
 
-Before deciding whether to build more lessons, follow [PILOT.md](PILOT.md). Use the actual laptop and voices, independently of the game. The pilot reports what Whisper transcribed and compares its item recognition to an adult's observation. Do not use it as a test of pronunciation or language skill.
+Follow [PILOT.md](PILOT.md) for the one-time install, offline-model download, and voice recognition pilot. It checks the target words against an adult's observation using the actual mic and speakers. It's not a pronunciation or comprehension test. The terminal pilot uses the original pet-shop words. The conversation check in step 3 covers its separate vocabulary.
 
-## Try the scene on the Mac
+## 2. Open the conversation on the Mac
 
-Use Chrome on the Mac first. From the repository folder, after the one-time setup in [PILOT.md](PILOT.md):
+In Terminal from the repo folder after the setup above:
 
 ```sh
 source .venv/bin/activate
 python server.py
 ```
 
-Open **http://127.0.0.1:8765/**. Chrome permits microphone access on this loopback address. Click Start. The child taps the mic, waits for **Speak now**, speaks, then taps **Done speaking**. The mic stops at that tap, after eight seconds, or if the child leaves the tab. The first use may show a browser permission prompt. If the mic can't be opened, use either picture or check browser and macOS microphone permissions. Stop the server with Control-C.
+Open **http://127.0.0.1:8765/** in Chrome. This loopback URL allows the browser to ask for microphone permission. Click Start a chat. The child listens to Pipkin, taps the mic, answers, then taps Done speaking. The mic stops at that tap, after eight seconds, or if the child leaves the tab. The first use may show a permissions prompt. If the browser cannot open it, tap the hint icon to choose by picture or check macOS and Chrome mic permissions. Stop the server with Control-C.
 
-### Look at the UI without using a microphone
+### Try everything without a microphone
 
-No pip packages, downloads, or mic permission are required for this mode; only Python 3.10+:
+Python 3.10+ is enough for this mode; no model install or download is needed:
 
 ```sh
 python3 server.py --mock
 ```
 
-Open the same address. Use the small Mock voice reply menu to test a matched phrase, item-only speech, silence, a different item or a lost voice service. After two misses the game highlights the right picture. Replay English with Hear it; you can also tap the Hebrew lightbulb. The parent summary labels mock runs and contains no voice timings for them.
+Open the same URL. The development menu lets you simulate a recognized answer, a shorter phrase, a different known answer, silence, or a lost voice service. In the first question the small mock-option menu chooses `cat` or `dog`. The shop has its own demo menu. Nothing is recorded and the summary labels mock runs.
 
-### Try an installed Ollama model (optional)
+### Optional local Ollama selector
 
-The scene works with a canned retry reply even without Ollama. To test the model-backed retry path, run your local Ollama server in its usual way, confirm the exact installed tag, and replace the text in angle brackets. Do not use a cloud tag. Disconnect the Mac from the internet after setup if you want to check offline operation.
+Use the exact tag of an installed local model and start your normal local Ollama service. The loop works without Ollama. To compare its bounded selection mode with the default rules:
 
 ```sh
 ollama list
 python server.py --ollama-model '<exact installed local tag>'
 ```
 
-The model gets only the lesson item and whether the recognizer heard words, never mic audio or the transcript. It picks one of two already-written friendly retry lines. It cannot invent speech, unlock an item, or change progress. The app uses the stock reply if the model times out, returns anything else, or isn't available. English replies are Kokoro audio rendered in advance so there is no per-turn synthesis delay. Hebrew is a deliberate, prerecorded hint, never an automatic switch in lesson language.
+Pipkin can choose only from the questions allowed by the current topic, in-session support needs, and the lesson's turn history. Speech recognizer output is reduced to a result and, when relevant, a fixed answer label. Ollama receives only a shortlist of authored questions and a generic selection reason, never audio, transcript, or child preferences. It picks a question ID and an authored wording variant; code checks the result against the shortlist. When the child chooses cat versus dog, the follow-up is fixed to that answer. A missing, slow, or invalid model falls back to the approved first choice. No model writes child-facing prose. Kokoro lines are prerecorded locally so playback doesn't wait for synthesis.
 
-### Other devices are optional, not needed for the first test
+### Optional second device on the home LAN
 
-An ordinary `http://192.168…` address will not enable the mic. Loopback is the private default. For an optional test on the home LAN, prepare an HTTPS certificate whose IP subject alternative name matches the Mac's private IPv4 address and whose signer the test device already trusts. Keep the private key local. Run only on a private household network you control, not public Wi-Fi, a guest network, or a forwarded port. There is no account system; anyone on a reachable network can load the page while it is on. End the server when you're done. Replace the placeholders below with your own address and paths; open the corresponding `https://` URL and verify the browser shows a trusted connection before allowing the mic.
+An ordinary `http://192.168…` address will not enable the mic. Loopback is the private default. For a second-device test only, use a certificate whose IP subject alternative name matches the Mac's private IPv4 address, and make sure your test device already trusts the signer. Keep the key private and local. This version has no accounts, so devices on a reachable network can open it while it runs. Do not expose it through a public network or port forwarding.
 
 ```sh
 python server.py --host '<Mac private IPv4>' --cert '<certificate chain PEM path>' --key '<private key PEM path>'
 ```
 
-## What to check
+Open the corresponding `https://` address and confirm the connection is trusted before allowing the microphone.
 
-- **Instruction:** Do they know when to speak and when to stop without an adult pointing? Count how many spoken turns they start unprompted.
-- **Understanding:** Can they ask for the right item, or pick its picture, before any hint? A picture choice after the answer is highlighted is assisted. An inaccurate transcript of a correct utterance is recognition trouble; a faithful transcript of a different item is a learning signal. Note which occurred and replay only the harder task.
-- **Timing:** The parent panel estimates the median from the Done tap to the first audible part of the reply. Aim for around 1.5 s typical. For true end-of-utterance to first word, also note whether the child waits before tapping Done; the app does not infer exactly when speech ended. An adult can check a few warm turns with a stopwatch without saving a recording. Report the count and median for normal turns, separating first/cold turns. Keep model-backed retries separate from successful turns when taking notes.
-- **Voice:** Check that the English phrases and the two optional Hebrew hints are clear enough on the Mac's speakers, and whether the voice feels warm to the children. The English voice is a pilot choice, not a claim about quality for children.
+## 3. Does it feel like talking to Pipkin?
 
-Typical with the words clearly spoken is the aim, not a verified benchmark. A real Mac mic, children's speech, a real local Ollama model, Safari and a second device on trusted LAN HTTPS all still need validation. The browser used for the prototype checks was Chromium, including a synthetic mic fed to real faster-whisper.
+Try one adult run answering **cat**, then a fresh run answering **dog**. The acknowledgment must name the intended animal and the next question must ask about that animal, not just move through a predetermined list. Try a silence and an off-topic word too: Pipkin should rephrase or offer pictures, not claim to have understood. Let the game continue after two independent clean answers to see the next question become less supported.
+
+Then try a short uncoached run with each child, post-setup. Don't correct immediately or supply the answers. Keep these notes separately:
+
+| Check | What to mark |
+|---|---|
+| Did it react to the actual answer? | Correct named acknowledgment and matching follow-up / wrong branch / didn't pick up what the adult heard. Adult can count only clear spoken answers. |
+| Felt like a conversation? | Did they answer the related follow-up or say something else to Pipkin of their own accord? Did they laugh, look at, or respond to the character instead of focusing only on the button? Ask after: “What did Pipkin say when you answered?” and “Would you talk to Pipkin again?” Don't tell them which answer you're hoping for. |
+| Where was help needed? | Did they find the mic and know when to finish? Try English repetition, an optional UI hint, then picture choices. Record which helped and whether the child's answer was heard correctly. |
+| Timing | The parent panel estimates Done tap to first audible sound. Compare a handful of warm turns against the 1.5 s goal and note first/cold turns separately. Also note any gap before the child taps Done; that gap isn't captured by the panel. |
+
+Use the small pilot to decide what to change; two children is not a general usability or accuracy result. If recognition is weak, fix the mic/recognizer before writing more dialogue. If recognition is good and the child still treats it like a quiz, improve timing, illustrations, and follow-ups before adding topics. The Mac microphone, young speakers, real Ollama and LAN HTTPS still need validation.
 
 ## Privacy and development
 
-The lesson keeps one finished summary in this browser only: match counts, hints, choice paths, and timing estimates. It stores no child name, audio, or transcript; the summary can be cleared from the parent panel. The microphone uses browser capture, not browser speech recognition. Same-origin PCM is processed in memory on the Mac; there are no external requests from the page. The terminal pilot can show transcripts to the adult and only saves them if the adult explicitly opts in. Keep pilot logs in a nonsynced directory. English and Hebrew voice assets contain only authored dialogue, never input recordings.
+No child accounts, external requests from the page, or transcript/audio persistence in the game. The mic uses browser capture, not browser speech recognition. The same-origin server on the Mac processes short PCM in memory. Latest aggregate summaries and the UI language choice remain in the browser; either activity summary can be cleared. The terminal pilot shows transcripts to the adult and does not save them unless the adult explicitly opts in. Keep any optional logs in a nonsynced folder.
 
 ```sh
 python -m unittest discover -s tests -v
 ```
 
-`tests/browser.cjs` checks the mock scene with Playwright and Chromium. See its header and `TEST_MODE`/`MIC_WAV` variables for synthetic-mic verification. No Node or Playwright is needed to run the POC. `make_audio.py` can regenerate authored clips if the local synthesis packages and model files are available; players don't need them. See [asset credits](credits/README.md).
+`tests/chat.cjs` and `tests/browser.cjs` use Playwright and Chromium to validate the conversation and the pet shop, respectively. See `TEST_MODE` and `MIC_WAV` in the test files for synthetic microphone verification. Neither dependency is needed to play. `make_audio.py` can regenerate prerecorded dialogue from the JSON content files. See [asset credits](credits/README.md).

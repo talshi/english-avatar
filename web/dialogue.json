@@ -1,0 +1,414 @@
+{
+  "rounds": 5,
+  "clips": {
+    "welcome": "Hi, I'm Pipkin! I'll ask a little question. Tap the microphone, talk, then tap again when you're done.",
+    "accepted": "I heard you! Thanks for telling me.",
+    "short": "I heard the key word. Nice! Listen to how I say it, too.",
+    "echo": "Let's look again. Here's another way to ask.",
+    "unclear": "I didn't hear you. Let's try together.",
+    "choices": "Look at the pictures. You can say your answer or tap a picture.",
+    "together": "We can do it together. Let's try another one.",
+    "picture": "Thanks for showing me. Here's another question.",
+    "switch": "Let's try a new question.",
+    "bye": "Thanks for talking with me! See you soon."
+  },
+  "questions": [
+    {
+      "id": "pet-pick",
+      "kind": "preference",
+      "cefr": "Pre-A1",
+      "band": 0,
+      "topic": "topicAnimals",
+      "skill": "supported spoken choice",
+      "visual": "petPair",
+      "prompts": [
+        "I like animals. Cat or dog, which do you like?",
+        "Pick one for me. Do you like cats or dogs?"
+      ],
+      "hint": "אֵיזוֹ חַיָּה אַתֶּם אוֹהֲבִים? חָתוּל אוֹ כֶּלֶב?",
+      "hintEnglish": "Which animal do you like, the cat or the dog?",
+      "options": [
+        "cat",
+        "dog"
+      ],
+      "branches": {
+        "cat": {
+          "next": "cat-jump",
+          "forms": [
+            "cat",
+            "cats",
+            "kitty",
+            "kitten"
+          ],
+          "ack": "You like cats! I like how they jump."
+        },
+        "dog": {
+          "next": "dog-run",
+          "forms": [
+            "dog",
+            "dogs",
+            "doggy",
+            "puppy"
+          ],
+          "ack": "You like dogs! I like to watch them run."
+        }
+      }
+    },
+    {
+      "id": "cat-jump",
+      "cefr": "Pre-A1",
+      "band": 0,
+      "topic": "topicAnimals",
+      "skill": "oral comprehension",
+      "visual": "cat",
+      "prompts": [
+        "Can a cat jump?",
+        "Think about the cat. Can it jump?"
+      ],
+      "hint": "הַאִם חָתוּל יָכוֹל לִקְפֹּץ? כֵּן אוֹ לֹא?",
+      "hintEnglish": "Can a cat jump? Yes or no?",
+      "options": [
+        "yes",
+        "no"
+      ],
+      "answer": "yes",
+      "forms": [
+        "yes",
+        "yeah",
+        "yep",
+        "it can"
+      ],
+      "otherForms": [
+        "no",
+        "nope",
+        "it cannot",
+        "it can’t"
+      ],
+      "ack": "Yes, cats can jump! A little hop, then a big leap.",
+      "repair": "I heard no. Look at the cat. Think about how it moves."
+    },
+    {
+      "id": "dog-run",
+      "cefr": "Pre-A1",
+      "band": 0,
+      "topic": "topicAnimals",
+      "skill": "oral comprehension",
+      "visual": "dog",
+      "prompts": [
+        "Can a dog run?",
+        "Think about the dog. Can it run?"
+      ],
+      "hint": "הַאִם כֶּלֶב יָכוֹל לָרוּץ? כֵּן אוֹ לֹא?",
+      "hintEnglish": "Can a dog run? Yes or no?",
+      "options": [
+        "yes",
+        "no"
+      ],
+      "answer": "yes",
+      "forms": [
+        "yes",
+        "yeah",
+        "yep",
+        "it can"
+      ],
+      "otherForms": [
+        "no",
+        "nope",
+        "it cannot",
+        "it can’t"
+      ],
+      "ack": "Yes, dogs can run! Some run really fast.",
+      "repair": "I heard no. Think about what a dog can do at the park."
+    },
+    {
+      "id": "cat-yes",
+      "cefr": "Pre-A1",
+      "band": 0,
+      "topic": "topicAnimals",
+      "skill": "oral comprehension",
+      "visual": "cat",
+      "prompts": [
+        "Look! Is this a cat?",
+        "Do you see a cat?"
+      ],
+      "hint": "מִסְתַּכְּלִים עַל הַחַיָּה. כֵּן אוֹ לֹא?",
+      "hintEnglish": "Look at the animal. Yes or no?",
+      "options": [
+        "yes",
+        "no"
+      ],
+      "answer": "yes",
+      "forms": [
+        "yes",
+        "yeah",
+        "yep",
+        "it is",
+        "i do"
+      ],
+      "otherForms": [
+        "no",
+        "nope",
+        "it isn't",
+        "i don't"
+      ],
+      "ack": "Yes, a cat. Look at those little ears!",
+      "repair": "I heard no. Look closely at those little ears."
+    },
+    {
+      "id": "ball-no",
+      "cefr": "Pre-A1",
+      "band": 0,
+      "topic": "topicToys",
+      "skill": "oral comprehension",
+      "visual": "ball",
+      "prompts": [
+        "Hmm. Is this a kite?",
+        "Look at the toy. Is it a kite?"
+      ],
+      "hint": "מִסְתַּכְּלִים עַל הַצַּעֲצוּעַ. כֵּן אוֹ לֹא?",
+      "hintEnglish": "Look at the toy. Yes or no?",
+      "options": [
+        "yes",
+        "no"
+      ],
+      "answer": "no",
+      "forms": [
+        "no",
+        "nope",
+        "it isn't",
+        "it's not"
+      ],
+      "otherForms": [
+        "yes",
+        "yeah",
+        "yep",
+        "it is"
+      ],
+      "ack": "Right, it isn’t a kite. We can roll this toy!",
+      "repair": "I heard yes. Look at how round the toy is."
+    },
+    {
+      "id": "apple-yes",
+      "cefr": "Pre-A1",
+      "band": 0,
+      "topic": "topicFood",
+      "skill": "oral comprehension",
+      "visual": "apple",
+      "prompts": [
+        "Is this an apple?",
+        "Do you see an apple?"
+      ],
+      "hint": "מִסְתַּכְּלִים עַל הַפְּרִי. כֵּן אוֹ לֹא?",
+      "hintEnglish": "Look at the fruit. Yes or no?",
+      "options": [
+        "yes",
+        "no"
+      ],
+      "answer": "yes",
+      "forms": [
+        "yes",
+        "yeah",
+        "yep",
+        "it is",
+        "i do"
+      ],
+      "otherForms": [
+        "no",
+        "nope",
+        "it isn't",
+        "i don't"
+      ],
+      "ack": "Yes, that’s an apple. I like crunchy apples.",
+      "repair": "I heard no. Look at the fruit’s round shape."
+    },
+    {
+      "id": "dog-word",
+      "cefr": "Pre-A1",
+      "band": 1,
+      "topic": "topicAnimals",
+      "skill": "oral information exchange",
+      "visual": "dog",
+      "prompts": [
+        "What animal is this?",
+        "What is this?"
+      ],
+      "hint": "אֵיזוֹ חַיָּה זֹאת? אוֹמְרִים אֶת הַשֵּׁם בְּאַנְגְּלִית.",
+      "hintEnglish": "Say the animal’s name in English.",
+      "options": [
+        "cat",
+        "dog"
+      ],
+      "answer": "dog",
+      "forms": [
+        "dog",
+        "doggy"
+      ],
+      "otherForms": [
+        "cat",
+        "bird"
+      ],
+      "ack": "A dog! Look at those floppy ears."
+    },
+    {
+      "id": "blue-word",
+      "cefr": "Pre-A1",
+      "band": 1,
+      "topic": "topicToys",
+      "skill": "oral information exchange",
+      "visual": "blueBall",
+      "prompts": [
+        "What colour is the ball?",
+        "Look at the ball. What colour is it?"
+      ],
+      "hint": "אֵיזֶה צֶבַע יֵשׁ לַכַּדּוּר?",
+      "hintEnglish": "Say the colour of the ball.",
+      "options": [
+        "blue",
+        "red"
+      ],
+      "answer": "blue",
+      "forms": [
+        "blue"
+      ],
+      "otherForms": [
+        "red",
+        "yellow",
+        "green"
+      ],
+      "ack": "Blue, like the sky on a clear day!"
+    },
+    {
+      "id": "water-word",
+      "cefr": "Pre-A1",
+      "band": 1,
+      "topic": "topicFood",
+      "skill": "oral information exchange",
+      "visual": "water",
+      "prompts": [
+        "Is it water or milk?",
+        "What's in the picture? Water or milk?"
+      ],
+      "hint": "מָה יֵשׁ בַּתְּמוּנָה, מַיִם אוֹ חָלָב?",
+      "hintEnglish": "Is the picture water or milk?",
+      "options": [
+        "milk",
+        "water"
+      ],
+      "answer": "water",
+      "forms": [
+        "water"
+      ],
+      "otherForms": [
+        "milk",
+        "juice"
+      ],
+      "ack": "Water! I like a cool drink of water, too."
+    },
+    {
+      "id": "dog-phrase",
+      "cefr": "Pre-A1",
+      "band": 2,
+      "topic": "topicAnimals",
+      "skill": "oral production: formulaic phrase",
+      "visual": "dog",
+      "prompts": [
+        "What can you see? Start with: I see...",
+        "Tell me what you can see. I see..."
+      ],
+      "hint": "אוֹמְרִים בְּאַנְגְּלִית: אֲנִי רוֹאֶה אוֹ רוֹאָה...",
+      "hintEnglish": "Start with: I see…",
+      "options": [
+        "dog",
+        "cat"
+      ],
+      "answer": "dog",
+      "forms": [
+        "i see a dog",
+        "i see the dog",
+        "i see dog",
+        "i can see a dog",
+        "it's a dog",
+        "it is a dog"
+      ],
+      "shortForms": [
+        "dog",
+        "doggy"
+      ],
+      "otherForms": [
+        "cat",
+        "bird"
+      ],
+      "example": "I see a dog.",
+      "ack": "A dog! I can see it too."
+    },
+    {
+      "id": "red-ball-phrase",
+      "cefr": "Pre-A1",
+      "band": 2,
+      "topic": "topicToys",
+      "skill": "oral production: formulaic phrase",
+      "visual": "redBall",
+      "prompts": [
+        "Tell me about this ball. Start with: It's a...",
+        "What do you see? Can you say its colour too?"
+      ],
+      "hint": "אוֹמְרִים אֶת הַצֶּבַע וְאֶת שֵׁם הַצַּעֲצוּעַ.",
+      "hintEnglish": "Try saying both the colour and the toy.",
+      "options": [
+        "blue",
+        "red"
+      ],
+      "answer": "red",
+      "forms": [
+        "red ball",
+        "the ball is red",
+        "ball is red"
+      ],
+      "shortForms": [
+        "red"
+      ],
+      "otherForms": [
+        "blue",
+        "yellow",
+        "green"
+      ],
+      "example": "A red ball.",
+      "ack": "A red ball, that’s right. Let’s roll it!"
+    },
+    {
+      "id": "carrot-phrase",
+      "cefr": "Pre-A1",
+      "band": 2,
+      "topic": "topicFood",
+      "skill": "oral interaction: supported request",
+      "visual": "carrot",
+      "prompts": [
+        "What would you like? Can you ask me for this?",
+        "Look at the picture. What would you like?"
+      ],
+      "hint": "מְבַקְּשִׁים אֶת מָה שֶׁבַּתְּמוּנָה. לֹא שׁוֹכְחִים בְּבַקָּשָׁה.",
+      "hintEnglish": "Ask for the item in the picture.",
+      "options": [
+        "carrot",
+        "apple"
+      ],
+      "answer": "carrot",
+      "forms": [
+        "carrot please",
+        "can i have a carrot",
+        "may i have a carrot",
+        "i would like a carrot",
+        "i'd like a carrot"
+      ],
+      "shortForms": [
+        "carrot"
+      ],
+      "otherForms": [
+        "apple",
+        "banana"
+      ],
+      "example": "A carrot, please.",
+      "ack": "A carrot for you! Thanks for asking."
+    }
+  ]
+}
