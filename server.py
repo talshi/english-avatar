@@ -1,0 +1,187 @@
+"""Pocket Pet Shop: same-origin local web server; no accounts or child data logs."""
+import argparse
+import ipaddress
+import json
+import math
+import re
+import ssl
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import ProxyHandler, Request, build_opener
+
+from speech import DEFAULT_MODEL, load_model, phrase_flags, transcribe
+
+WEB = Path(__file__).resolve().parent / 'web'
+MAX_SAMPLES = 8 * 16000
+ITEMS = ('carrot', 'water')
+MOCK_CASES = ('match', 'item_only', 'miss', 'no_speech', 'unavailable')
+FILE_TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+              '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.wav': 'audio/wav',
+              '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2'}
+OLLAMA = build_opener(ProxyHandler({}))  # Never consult ambient proxy settings.
+
+
+def heard(text, expected):
+    item, please = phrase_flags(text, expected)
+    if not item:
+        return 'miss' if text else 'no_speech'
+    # Do not accept explicit negation, or guessing both lesson items.
+    words = set(re.findall('[a-z]+', text.lower()))
+    negatives = {'no', 'not', 'dont', 'don', 'without', 'never'}
+    if words & negatives or words.intersection(ITEMS) != {expected}:
+        return 'miss'
+    return 'match' if please else 'item_only'
+
+
+def model_retry(model, expected, had_words):
+    """Optional tone selector. Output is one of two authored retry clips; no free text."""
+    if not model:
+        return 'retry'
+    schema = {'type': 'object', 'properties': {'clip': {'enum': ['retry', 'retryGentle']}},
+              'required': ['clip'], 'additionalProperties': False}
+    # Child audio and transcripts are never submitted to Ollama. Give it state only.
+    payload = {'model': model, 'format': schema, 'stream': False, 'think': False, 'keep_alive': '10m',
+               'options': {'temperature': 0, 'num_predict': 24}, 'messages': [{'role': 'system', 'content':
+                   'Choose one retry clip for a young child. retry means try together; retryGentle means say it slowly. Return only the JSON object.'},
+                   {'role': 'user', 'content': f"Practice item: {expected}. Was any speech recognized: {'yes' if had_words else 'no'}."}]}
+    try:
+        req = Request('http://127.0.0.1:11434/api/chat', json.dumps(payload).encode(), {'Content-Type': 'application/json'})
+        with OLLAMA.open(req, timeout=0.45) as answer:
+            chosen = json.loads(json.loads(answer.read(16384))['message']['content'])['clip']
+        return chosen if chosen in ('retry', 'retryGentle') else 'retry'
+    except (ValueError, OSError, KeyError, TypeError):
+        return 'retry'
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = 'PocketPetShop'
+    sys_version = ''
+
+    def log_message(self, *_):
+        pass  # Never log session requests, payloads, transcripts or IPs.
+
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(10)
+
+    def send_bytes(self, status, data, mime):
+        self.send_response(status)
+        self.send_header('Content-Type', mime)
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Referrer-Policy', 'no-referrer')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Permissions-Policy', 'microphone=(self), camera=(), geolocation=()')
+        self.send_header('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def send_json(self, status, obj):
+        self.send_bytes(status, json.dumps(obj).encode(), FILE_TYPES['.json'])
+
+    def private_host(self):
+        return self.headers.get('Host') in self.server.hosts
+
+    def do_GET(self):
+        if not self.private_host():
+            return self.send_json(403, {'error': 'unlisted host'})
+        url = urlsplit(self.path)
+        if url.path == '/api/config':
+            return self.send_json(200, {'mode': 'mock' if self.server.mock else 'voice'})
+        path = (WEB / ('index.html' if url.path == '/' else url.path.lstrip('/'))).resolve()
+        if not path.is_relative_to(WEB) or path.suffix not in FILE_TYPES or not path.is_file():
+            return self.send_json(404, {'error': 'not found'})
+        self.send_bytes(200, path.read_bytes(), FILE_TYPES[path.suffix])
+
+    def do_POST(self):
+        origin = f"{'https' if self.server.tls else 'http'}://{self.headers.get('Host')}"
+        if not self.private_host() or self.headers.get('Origin') != origin:
+            return self.send_json(403, {'error': 'same-origin requests only'})
+        if self.path != '/api/turn':
+            return self.send_json(404, {'error': 'not found'})
+        expected = self.headers.get('X-Lesson-Item')
+        if expected not in ITEMS:
+            return self.send_json(400, {'error': 'unknown item'})
+        if self.server.mock:
+            case = self.headers.get('X-Mock-Case')
+            if self.headers.get('Content-Length', '0') != '0' or case not in MOCK_CASES:
+                return self.send_json(400, {'error': 'invalid mock case'})
+            return self.send_json(200, {'result': case, 'clip': 'retry', 'sttMs': 0, 'route': 'mock'})
+        if self.headers.get('Content-Type') != 'application/octet-stream' or self.headers.get('Transfer-Encoding'):
+            return self.send_json(415, {'error': 'expected raw PCM'})
+        size = self.headers.get('Content-Length', '')
+        if not size.isascii() or not size.isdecimal() or len(size) > 6 or not 6400 <= int(size) <= MAX_SAMPLES * 2 or int(size) % 2:
+            return self.send_json(400, {'error': 'invalid clip length'})
+        if not self.server.slot.acquire(blocking=False):
+            return self.send_json(503, {'error': 'speech busy'})
+        try:
+            import numpy as np
+            data = self.rfile.read(int(size))
+            if len(data) != int(size):
+                return self.send_json(400, {'error': 'incomplete audio'})
+            pcm = np.frombuffer(data, dtype='<i2').astype(np.float32) / 32768.0
+            if math.sqrt(float(np.mean(pcm * pcm))) < 0.001:
+                return self.send_json(200, {'result': 'no_speech', 'clip': 'retry', 'sttMs': 0, 'route': 'voice'})
+            speech = transcribe(self.server.whisper, pcm)
+            outcome = heard(speech.text, expected)
+            clip = model_retry(self.server.ollama_model, expected, bool(speech.text)) if outcome in ('miss', 'no_speech') else None
+            # Do not return or store transcripts in the lesson. The pilot shows them separately.
+            self.send_json(200, {'result': outcome, 'clip': clip, 'sttMs': speech.ms, 'route': 'voice'})
+        except (ConnectionError, TimeoutError):
+            return
+        except Exception:
+            self.send_json(503, {'error': 'voice service unavailable'})
+        finally:
+            self.server.slot.release()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--mock', action='store_true')
+    parser.add_argument('--model-dir', type=Path, default=DEFAULT_MODEL)
+    parser.add_argument('--ollama-model', help='Installed LOCAL model tag, exact name from ollama list. Skip for deterministic retry clips.')
+    parser.add_argument('--host', default='127.0.0.1')
+    parser.add_argument('--port', type=int, default=8765)
+    parser.add_argument('--cert', type=Path)
+    parser.add_argument('--key', type=Path)
+    args = parser.parse_args()
+    try:
+        address = ipaddress.IPv4Address(args.host)
+    except ipaddress.AddressValueError:
+        parser.error('--host must be an explicit local IPv4 address')
+    if not (address.is_loopback or any(address in ipaddress.IPv4Network(n) for n in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'))):
+        parser.error('Bind only to loopback or an explicit private IPv4 address, never all interfaces')
+    if bool(args.cert) != bool(args.key) or (not address.is_loopback and not args.cert):
+        parser.error('Provide both --cert and --key; private LAN access requires device-trusted TLS.')
+    if args.ollama_model and ('cloud' in args.ollama_model.lower() or '/' in args.ollama_model):
+        parser.error('Use the exact tag of an installed local Ollama model, not a cloud tag.')
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    server.slot = threading.Lock()
+    server.mock, server.tls, server.ollama_model = args.mock, bool(args.cert), args.ollama_model
+    port = server.server_port
+    server.hosts = {f'{args.host}:{port}'}
+    if address.is_loopback:
+        server.hosts.add(f'localhost:{port}')
+    if args.cert:
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(args.cert, args.key)
+        server.socket = tls.wrap_socket(server.socket, server_side=True)
+    if not args.mock:
+        print('Loading local speech recognizer...', flush=True)
+        server.whisper = load_model(args.model_dir)
+        # Warm model once so the first child turn avoids session setup costs.
+        import numpy as np
+        transcribe(server.whisper, np.zeros(6400, dtype=np.float32))
+    print(f"{'Mock' if args.mock else 'Voice'} mode: {'https' if args.cert else 'http'}://{args.host}:{port}", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == '__main__':
+    main()

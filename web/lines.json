@@ -1,0 +1,16 @@
+{
+  "intro": "Welcome to Pocket Pet Shop! I'm Pipkin. This is Button, our rabbit. Tap the microphone, say your words, then tap again when you're done.",
+  "carrot": "We can give Button a carrot. Say: a carrot, please.",
+  "carrotSuccess": "A carrot for Button! Look at him nibble.",
+  "waterSuccess": "Water for Button! Look at him drink.",
+  "retry": "I didn't hear you. Let's try together.",
+  "retryGentle": "I didn't hear you. Say it slowly with me.",
+  "look": "I didn't hear you. Look at the picture. You can say it or tap it.",
+  "finish": "You fed Button and gave him water. Thanks for helping at the pet shop!",
+  "hint0": "גֶּזֶר. אֶפְשָׁר לִלְחֹץ עַל הַתְּמוּנָה שֶׁל הַגֶּזֶר.",
+  "hint1": "מַיִם. אֶפְשָׁר לִלְחֹץ עַל הַתְּמוּנָה שֶׁל הַמַּיִם.",
+  "carrotAsk": "Now Button is hungry. What can we give him to eat?",
+  "waterAsk": "Now Button is thirsty. What can we give him to drink?",
+  "carrotModel": "Try: a carrot, please.",
+  "waterModel": "Try: water, please."
+}
