@@ -35,7 +35,13 @@ async function main() {
     const state = (p) => page.locator(`body[data-state=${p}]`).waitFor();
     const press = () => page.locator('#primary').click();
     const ready = async () => { await state('ready'); return page.locator('#captionText').innerText(); };
-    const launchChat = async () => { await page.goto(origin); await page.locator('#primary:enabled').waitFor(); await press(); assert.match(await ready(), /Cat or dog/); };
+    const launchChat = async () => { await page.goto(origin); await page.locator('#primary:enabled').waitFor(); await press(); assert.match(await ready(), /Can you say hello/); };
+    // P05: the chat opens with a greeting and a name before the questions start.
+    const openChat = async (mode) => {
+      await launchChat();
+      await answer(mode); assert.match(await ready(), /what is your name/);
+      await answer(mode);
+    };
     const answer = async (value = 'correct', option = '') => {
       if(!voice) { await page.selectOption('#mockCase', value); if(option) await page.selectOption('#mockOption',option); }
       await press(); await state('listening'); if(voice) await wait(Number(process.env.MIC_MS || 4300));
@@ -57,7 +63,7 @@ async function main() {
       assert.equal(await page.locator('html').getAttribute('lang'),'en');
       await page.locator('#langToggle').click();
     }
-    await launchChat();
+    await openChat('correct');
     if(voice) {
       const data = await answer();
       assert.equal(data.route,'voice');
@@ -93,7 +99,7 @@ async function main() {
       assert.match(await page.locator('#metrics').innerText(),/לא הופעל מיקרופון/);
       await page.reload(); await page.locator('#summary').waitFor();
       await page.locator('#clearSummary').click(); assert.ok(await page.locator('#summary').isHidden());
-      await launchChat();
+      await openChat('correct');
       data = await answer('correct','cat'); assert.equal(data.option,'cat');
       await page.getByText('You like cats! I like how they jump.',{exact:true}).waitFor();
       assert.match(await ready(), /Can a cat jump/);

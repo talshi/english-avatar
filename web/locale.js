@@ -83,7 +83,7 @@ const dictionary = {
   skipQuestion: ['שְׁאֵלָה אַחֶרֶת', 'Another question'], mockShort: ['תשובה קצרה', 'Short answer'],
   micSteps: ['לוחצים על המיקרופון, עונים, ואז לוחצים סיום', 'Tap, talk, then tap Done'],
   talkTopics: ['נושאים בשיחה:', 'Topics in this chat:'],
-  topicAnimals: ['חַיּוֹת', 'Animals'], topicToys: ['צַעֲצוּעִים וּצְבָעִים', 'Toys and colours'], topicFood: ['אֹכֶל וּשְׁתִיָּה', 'Food and drink'],
+  topicFriends: ['מִי אַתָּה?', 'Saying hello'], topicAnimals: ['חַיּוֹת', 'Animals'], topicToys: ['צַעֲצוּעִים וּצְבָעִים', 'Toys and colours'], topicFood: ['אֹכֶל וּשְׁתִיָּה', 'Food and drink'],
   correctSpoken: ['תשובות מתאימות שהמיקרופון קלט', 'Matching spoken answers picked up'], assistedTurns: ['תשובות עם רמז או באמצעות בחירה', 'Answers with a hint or using a choice'],
   skippedTurns: ['שאלות שנסגרו בלי תשובה', 'Questions moved on from without an answer'], unclearTurns: ['ניסיונות ללא תשובה קולית ברורה', 'Voice attempts without a clear answer'],
   talkSummaryNotice: ['הסיכום מתאר את השיחה הזאת בלבד. תשובה שהמיקרופון קלט, בחירה והבנה הן לא אותו דבר. זו לא קביעת רמה או ציון הגייה.', 'This report describes this chat only. Speech picked up, picture choice, and comprehension are different. It isn’t a level or pronunciation score.'],

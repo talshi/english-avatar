@@ -520,6 +520,101 @@
       "example": "Water. Here it is! You can also say, water, please.",
       "ack": "Here’s the water. Into the basket it goes!",
       "repair": "Think about what we picked. Try, water, please."
+    },
+    {
+      "id": "greet-pipkin",
+      "kind": "say",
+      "cefr": "Pre-A1",
+      "band": 0,
+      "topic": "topicFriends",
+      "skill": "greeting",
+      "visual": "pipkin",
+      "script": true,
+      "noChoices": true,
+      "prompts": [
+        "Hello! Can you say hello to me?",
+        "Say hello to me. Hello!"
+      ],
+      "hint": "אוֹמְרִים hello",
+      "hintEnglish": "Say hello.",
+      "options": [
+        "hello"
+      ],
+      "answer": "hello",
+      "forms": [
+        "hello",
+        "hi",
+        "hey",
+        "hello pipkin",
+        "hi pipkin"
+      ],
+      "otherForms": [],
+      "ack": "Hello! Nice to meet you.",
+      "repair": "I did not hear you. Say hello!"
+    },
+    {
+      "id": "ask-name",
+      "kind": "say",
+      "cefr": "Pre-A1",
+      "band": 0,
+      "topic": "topicFriends",
+      "skill": "asking a name",
+      "visual": "pipkin",
+      "script": true,
+      "noChoices": true,
+      "prompts": [
+        "You can ask me my name. Say: what is your name?",
+        "Ask me my name. What is your name?"
+      ],
+      "hint": "שׁוֹאֲלִים what is your name?",
+      "hintEnglish": "Ask: what is your name?",
+      "options": [
+        "name"
+      ],
+      "answer": "name",
+      "forms": [
+        "what is your name",
+        "whats your name",
+        "your name",
+        "what your name"
+      ],
+      "shortForms": [
+        "name"
+      ],
+      "otherForms": [],
+      "ack": "I am Pipkin! Nice to meet you.",
+      "repair": "Ask me like this: what is your name?"
+    },
+    {
+      "id": "say-bye",
+      "kind": "say",
+      "cefr": "Pre-A1",
+      "band": 0,
+      "topic": "topicFriends",
+      "skill": "saying goodbye",
+      "visual": "pipkin",
+      "script": true,
+      "noChoices": true,
+      "prompts": [
+        "It is time to go. Say goodbye!",
+        "Say goodbye to me. Bye!"
+      ],
+      "hint": "אוֹמְרִים goodbye",
+      "hintEnglish": "Say goodbye.",
+      "options": [
+        "bye"
+      ],
+      "answer": "bye",
+      "forms": [
+        "bye",
+        "goodbye",
+        "bye bye",
+        "see you",
+        "byebye"
+      ],
+      "otherForms": [],
+      "ack": "Goodbye! See you next time.",
+      "repair": "Say goodbye: bye!"
     }
   ]
 }

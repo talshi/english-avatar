@@ -34,7 +34,7 @@ if (new URLSearchParams(location.search).get('avatar') === '3d') {
 const storageKey = 'pocket-english:chat-summary:v1';
 const validOutcomes = new Set(['correct', 'short', 'other', 'unclear', 'unavailable']);
 const WAIT = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const supportedTopics = new Set(['topicAnimals', 'topicFood', 'topicToys']);
+const supportedTopics = new Set(['topicAnimals', 'topicFood', 'topicToys', 'topicFriends']);
 const view = { phase: 'intro', mode: '', data: null, mic: null, deck: null, question: null, variant: 0, attempt: 0, helped: false,
   support: false, completed: 0, report: null, caption: '', captionKind: 'reply', notice: '', greeting: false, turn: null, closing: false, basketPacked: false, micMode: 'ptt', hands: null, handsOpening: null, handsError: false, idleMic: null, armMic: null, interruptible: false };
 try { if (localStorage.getItem('pocket-english:mic-mode') === 'handsfree') view.micMode = 'handsfree'; } catch {}
@@ -212,10 +212,22 @@ async function requestNext() {
 async function loadQuestion(pending) {
   const next = await pending;
   if (!next) { await endChat(); return; }
-  view.question = next.question; view.variant = next.variant;
+  view.question = next.question; view.variant = next.variant; view.fixed = false;
   view.attempt = 0; view.helped = false; view.support = picnic && view.question.kind === 'preference';
   view.report.topics.add(next.question.topic);
-  markAsked(view.deck, next.question); buildChoices();
+  markAsked(view.deck, next.question);
+  if (view.question.noChoices) { $('choices').replaceChildren(); show('choices', false); } else buildChoices();
+  narrator.clip(plannedPrompt());
+  await askQuestion();
+}
+const scriptQuestion = (id) => (view.data.questions || []).find((q) => q.id === id);
+async function loadFixed(id) {
+  const question = scriptQuestion(id);
+  if (!question) { await endChat(); return; }
+  view.question = question; view.variant = 0; view.fixed = true;
+  view.attempt = 0; view.helped = false; view.support = false;
+  view.report.topics.add(question.topic);
+  if (question.noChoices) { $('choices').replaceChildren(); show('choices', false); } else buildChoices();
   narrator.clip(plannedPrompt());
   await askQuestion();
 }
@@ -223,6 +235,7 @@ async function startChat() {
   if (!view.mode || isActive()) return;
   view.basketPacked = false;
   view.deck = newDeck(view.data, lesson); view.completed = 0; view.closing = false; view.question = null;
+  view.fixed = false; view.saidBye = false;
   view.report = { mode: view.mode, heard: 0, assisted: 0, skipped: 0, unclear: 0, timings: [], topics: new Set() };
   view.greeting = true;
   const pending = requestNext();
@@ -231,7 +244,9 @@ async function startChat() {
   if (picnic) { view.question = view.data.questions.find((q) => q.id === 'picnic-pick'); }
   await playClip(picnic ? 'picnic-welcome' : 'welcome');
   view.greeting = false;
-  await loadQuestion(pending);
+  // P05 opens with a greeting and a name before the questions start.
+  if (!picnic && scriptQuestion('greet-pipkin')) await loadFixed('greet-pipkin');
+  else await loadQuestion(pending);
   if (opened) {
     await opened;
     if (isReady() && view.hands?.active) { armHandsFree(); applyView(); }
@@ -247,15 +262,22 @@ async function conclude(result, option = null, release = null) {
   if (spoken) view.report.heard++;
   if (assisted && result !== 'skip') view.report.assisted++;
   if (result === 'skip') view.report.skipped++;
-  respond(view.deck, result === 'skip' ? 'unclear' : result, assisted, branch?.next ?? null);
-  view.completed++;
+  if (!view.fixed) respond(view.deck, result === 'skip' ? 'unclear' : result, assisted, branch?.next ?? null);
+  if (!view.fixed) view.completed++;
   // Ask for the next approved question while the heard answer is acknowledged immediately.
-  const pending = view.completed >= view.data.rounds ? null : requestNext();
+  const pending = (!view.fixed && view.completed < view.data.rounds) ? requestNext() : null;
   if (branch) await animate(`${q.id}-${option}-ack`, branch.ack, 'reply', release);
   else if (result === 'short' && q.example) await animate(`${q.id}-example`, q.example, 'reply', release);
   else if ((result === 'correct' || (picnic && result === 'picture')) && q.ack) await animate(`${q.id}-ack`, q.ack, 'reply', release);
   else if (!(picnic && result === 'skip')) await playClip(result === 'skip' ? 'switch' : result === 'picture' ? 'picture' : 'accepted', release);
+  if (view.fixed) {
+    // greeting -> name -> the question deck -> goodbye
+    if (q.id === 'greet-pipkin' && scriptQuestion('ask-name')) { await WAIT(180); await loadFixed('ask-name'); return; }
+    if (q.id === 'ask-name') { await WAIT(180); await loadQuestion(requestNext()); return; }
+    await endChat(); return;
+  }
   if (pending) { await WAIT(180); await loadQuestion(pending); }
+  else if (!picnic && scriptQuestion('say-bye') && !view.saidBye) { view.saidBye = true; await WAIT(180); await loadFixed('say-bye'); }
   else await endChat();
 }
 function useHint() {
