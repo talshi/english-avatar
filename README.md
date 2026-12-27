@@ -21,6 +21,12 @@ python server.py
 
 Open **http://127.0.0.1:8765/** in Chrome. This loopback URL allows the browser to ask for microphone permission. Click Start a chat. The child listens to Pipkin, taps the mic, answers, then taps Done speaking. The mic stops at that tap, after eight seconds, or if the child leaves the tab. The first use may show a permissions prompt. If the browser cannot open it, tap the hint icon to choose by picture or check macOS and Chrome mic permissions. Stop the server with Control-C.
 
+### Microphone mode: tap to talk or hands-free
+
+The default is **Tap to talk**. Before starting a chat, select **Hands-free** to try responding without pressing Done. Start the chat to open the mic; the mode choice alone or reloading the page does not open it. It stays connected only in the active chat. Pipkin waits for roughly three quarters of a second of quiet after a sustained answer, then sends one short turn to the same local recognizer. A long turn is capped at eight seconds. An idle mic closes after a minute. Use **Close mic** to pause it, or **Open mic** to resume; ending the chat or leaving the tab closes it. No audio or transcript is stored.
+
+The listening gate is deliberately closed during Pipkin's playback to avoid interpreting the app's own voice as a child's answer. To interrupt a question, tap **My turn to talk**. Voice-over-speaker interruption is not enabled. This first pass uses an adaptive sound-level gate, not a guarantee of separating a child from other nearby voices or loud background noise. If it cuts off long pauses or waits in noisy rooms, use tap to talk. The ordinary local Whisper Small model remains the default. The answer timing from an automatic turn starts at the gate's endpoint, so it excludes the silence the gate waits for.
+
 ### Try everything without a microphone
 
 Python 3.10+ is enough for this mode; no model install or download is needed:
@@ -89,4 +95,4 @@ No child accounts, external requests from the page, or transcript/audio persiste
 python -m unittest discover -s tests -v
 ```
 
-`tests/chat.cjs`, `tests/practice.cjs`, `tests/picnic.cjs`, and `tests/browser.cjs` use Playwright and Chromium to validate the conversation, listening game, picnic, and pet shop. See `TEST_MODE` and `MIC_WAV` in the test files for synthetic microphone verification. Neither dependency is needed to play. `make_audio.py` can regenerate prerecorded dialogue from the JSON content files. See [asset credits](credits/README.md).
+`tests/chat.cjs`, `tests/handsfree.cjs`, `tests/practice.cjs`, `tests/picnic.cjs`, and `tests/browser.cjs` use Playwright and Chromium to validate the conversation in both modes, listening game, picnic, and pet shop. `node tests/voice-activity.cjs` tests the automatic endpoint separately. See `TEST_MODE` and `MIC_WAV` in the test files for synthetic microphone verification. Neither dependency is needed to play. `make_audio.py` can regenerate prerecorded dialogue from the JSON content files. See [asset credits](credits/README.md).

@@ -3,6 +3,13 @@ let selected = 'he';
 try { if (localStorage.getItem(key) === 'en') selected = 'en'; } catch {}
 
 const dictionary = {
+  micModeLabel: ['מַצַּב מִיקְרוֹפוֹן', 'Microphone mode'], micModePtt: ['לְחִיצָה לְדִבּוּר', 'Tap to talk'], micModeHands: ['שִׂיחָה בְּלִי לִלְחֹץ', 'Hands-free'],
+  micModeNote: ['בְּמַצָּב בְּלִי לִלְחֹץ, הַמִּיקְרוֹפוֹן פָּתוּחַ רַק בִּזְמַן הַשִּׂיחָה.', 'Hands-free keeps the mic open only during this chat.'],
+  micPause: ['לִסְגֹּר מִיקְרוֹפוֹן', 'Close mic'], micResume: ['לִפְתֹּחַ מִיקְרוֹפוֹן', 'Open mic'],
+  micLive: ['מִיקְרוֹפוֹן פָּתוּחַ', 'Mic open'], micOpening: ['פּוֹתֵחַ מִיקְרוֹפוֹן…', 'Opening mic…'],
+  micPaused: ['הַמִּיקְרוֹפוֹן סָגוּר.', 'Mic is closed.'],
+  autoReady: ['דַּבְּרוּ בְּאַנְגְּלִית. פִּיפְּקִין יַקְשִׁיב.', 'Speak in English. Pipkin is listening.'],
+  autoStopSpeech: ['תּוֹרִי לְדַבֵּר', 'My turn to talk'],
   picnicLink: ['פִּיקְנִיק עִם פִּיפְּקִין', 'Picnic with Pipkin'], picnicSub: ['בּוֹחֲרִים מָה לָקַחַת לַפִּיקְנִיק.', 'Choose what to bring to the picnic.'],
   picnicFinish: ['הַסַּל מוּכָן לַפִּיקְנִיק', 'The picnic basket is ready'], picnicEndEarly: ['נִסִּינוּ לְתַכְנֵן פִּיקְנִיק', 'We started planning a picnic'], picnicFinishSub: ['אֶפְשָׁר לִבְחֹר שׁוּב אוֹ לַחֲזֹר לַשִּׂיחָה.', 'Choose again, or go back to the chat.'],
   picnicPrivacy: ['הַקּוֹל וְהַסִּכּוּם לֹא נִשְׁמָרִים בַּתִּרְגּוּל הַזֶּה.', 'Audio and the report are not saved for this practice.'],

@@ -1,6 +1,7 @@
 import { mountArt } from './art.js';
 import { candidates, markAsked, newDeck, respond } from './deck.js';
 import { chooseCopy, localize, metricsLine, tr } from './locale.js';
+import { HandsFree, framesToPcm } from './handsfree.js';
 import { Mic } from './mic.js';
 import { Narrator } from './narrator.js';
 
@@ -15,7 +16,9 @@ const validOutcomes = new Set(['correct', 'short', 'other', 'unclear', 'unavaila
 const WAIT = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const supportedTopics = new Set(['topicAnimals', 'topicFood', 'topicToys']);
 const view = { phase: 'intro', mode: '', data: null, mic: null, deck: null, question: null, variant: 0, attempt: 0, helped: false,
-  support: false, completed: 0, report: null, caption: '', captionKind: 'reply', notice: '', greeting: false, turn: null, closing: false, basketPacked: false };
+  support: false, completed: 0, report: null, caption: '', captionKind: 'reply', notice: '', greeting: false, turn: null, closing: false, basketPacked: false, micMode: 'ptt', hands: null, handsOpening: null, handsError: false, idleMic: null, armMic: null, interruptible: false };
+try { if (localStorage.getItem('pocket-english:mic-mode') === 'handsfree') view.micMode = 'handsfree'; } catch {}
+const automatic = () => view.micMode === 'handsfree';
 const isReady = () => view.phase === 'ready';
 const isActive = () => !['intro', 'end'].includes(view.phase);
 const show = (id, value) => { $(id).hidden = !value; };
@@ -39,9 +42,14 @@ function button(label, icon, disabled = false) {
 function applyView() {
   const phase = view.phase;
   document.body.dataset.state = phase;
+  $('micMode').value = view.micMode;
+  show('micSettings', !isActive());
+  set('micModeNote', tr(automatic() ? 'micModeNote' : ''));
+  show('micControl', automatic() && (view.hands?.active || view.handsOpening));
+  set('micStatus', tr(view.handsOpening ? 'micOpening' : 'micLive'));
   show('backToTalk', picnic);
   show('shopLink', !picnic);
-  show('practiceEntry', !picnic);
+  show('practiceEntry', !picnic && !isActive());
   set('privacyCopy', tr(picnic ? 'picnicPrivacy' : 'privacy'));
   document.body.classList.toggle('demo', view.greeting);
   stage.dataset.state = ['speaking', 'listening', 'thinking'].includes(phase) ? phase : 'idle';
@@ -69,12 +77,58 @@ function applyView() {
   else if (phase === 'opening') { set('heading', tr('opening')); set('subheading', tr('allowMic')); button('openMic', 'mic', true); }
   else if (phase === 'listening') { set('heading', tr('speakNow')); set('subheading', tr('doneTip')); button('doneSpeaking', 'stop'); }
   else if (phase === 'thinking') { set('heading', tr('thinking')); set('subheading', tr('thinkingSub')); button('wait', 'sound', true); }
-  else if (phase === 'speaking') { set('heading', tr(view.captionKind === 'question' ? 'talkAsks' : 'talkReply')); set('subheading', tr(view.greeting ? 'talkSub' : '')); button('listen', 'sound', true); }
-  else { set('heading', tr('talkReady')); set('subheading', tr(view.support ? 'talkReadySub' : 'talkReadyVoice')); button('talkButton', 'mic'); }
+  else if (phase === 'speaking') { set('heading', tr(view.captionKind === 'question' ? 'talkAsks' : 'talkReply')); set('subheading', tr(view.greeting ? 'talkSub' : '')); if (automatic() && view.interruptible && view.hands?.active) button('autoStopSpeech', 'mic'); else button('listen', 'sound', true); }
+  else {
+    set('heading', tr('talkReady'));
+    set('subheading', tr(automatic() && view.hands?.active ? 'autoReady' : view.support ? 'talkReadySub' : 'talkReadyVoice'));
+    if (automatic()) button(view.hands?.active ? 'speakNow' : 'micResume', 'mic', Boolean(view.hands?.active || view.handsOpening));
+    else button('talkButton', 'mic');
+  }
   paintProgress();
   renderSummary(phase === 'end' ? view.report : phase === 'intro' ? readReport() : null);
 }
-function enter(phase, notice = '') { view.phase = phase; view.notice = notice; applyView(); }
+function enter(phase, notice = '') {
+  clearTimeout(view.armMic);
+  view.hands?.disarm();
+  view.phase = phase; view.notice = notice;
+  if (phase === 'ready') armHandsFree();
+  applyView();
+}
+function armHandsFree() {
+  clearTimeout(view.idleMic);
+  if (!automatic() || !view.hands?.active || document.hidden) return;
+  // Audio output is paused by this point. A short tail guard keeps speaker echo out.
+  view.armMic = setTimeout(() => { if (isReady() && !document.hidden) view.hands.arm(); }, 160);
+  view.idleMic = setTimeout(() => { if (isReady()) closeHandsFree('micPaused'); }, 60000);
+}
+function closeHandsFree(notice = '') {
+  clearTimeout(view.armMic); clearTimeout(view.idleMic);
+  view.hands?.close(); view.handsOpening = null;
+  if (!automatic()) return;
+  if (notice && view.phase === 'thinking' && automatic()) {
+    view.turn?.abort();
+    view.phase = 'ready';
+  }
+  if (notice && isReady()) view.notice = notice;
+  applyView();
+}
+async function openHandsFree() {
+  if (!automatic() || view.handsOpening || view.hands?.active || document.hidden) return false;
+  view.handsError = false;
+  const context = narrator.setup();
+  if (!context || !navigator.mediaDevices) { view.handsError = true; return false; }
+  view.hands ??= new HandsFree(context);
+  const attempt = {};
+  view.handsOpening = attempt; applyView();
+  try {
+    return await view.hands.open((frames, rate) => {
+      if (isReady() && view.hands.active && !document.hidden) {
+        submitTurn(performance.now(), () => framesToPcm(frames, rate));
+      }
+    }, () => closeHandsFree('micPaused'));
+  } catch { if (view.handsOpening === attempt) view.handsError = true; return false; }
+  finally { if (view.handsOpening === attempt) { view.handsOpening = null; applyView(); } }
+}
 function paintProgress() {
   const list = $('chatProgress');
   const visible = isActive() && Boolean(view.question);
@@ -101,13 +155,16 @@ function buildChoices() {
   }
 }
 async function animate(id, label, kind = 'reply', release = null) {
+  view.interruptible = kind === 'question';
   view.caption = label; view.captionKind = kind; enter('speaking');
   try {
     const ok = await narrator.play(id, release ? (moment) => {
       if (view.mode === 'voice') view.report.timings.push(Math.round(moment - release));
     } : null);
-    if (!ok) { set('notice', tr('noSound')); await WAIT(850); }
+    const interrupted = !view.interruptible && kind === 'question';
+    if (!ok && !interrupted) { set('notice', tr('noSound')); await WAIT(850); }
   } catch { set('notice', tr('noSound')); await WAIT(850); }
+  finally { view.interruptible = false; }
 }
 const playClip = (id, release = null) => animate(id, view.data.clips[id], 'reply', release);
 async function askQuestion() {
@@ -149,10 +206,17 @@ async function startChat() {
   view.report = { mode: view.mode, heard: 0, assisted: 0, skipped: 0, unclear: 0, timings: [], topics: new Set() };
   view.greeting = true;
   const pending = requestNext();
+  // Begin the request under the user's Start gesture, but do not arm while Pipkin talks.
+  const opened = automatic() ? openHandsFree() : null;
   if (picnic) { view.question = view.data.questions.find((q) => q.id === 'picnic-pick'); }
   await playClip(picnic ? 'picnic-welcome' : 'welcome');
   view.greeting = false;
   await loadQuestion(pending);
+  if (opened) {
+    await opened;
+    if (isReady() && view.hands?.active) { armHandsFree(); applyView(); }
+    else if (isReady() && view.handsError) { view.support = true; enter('ready', 'noMic'); }
+  }
 }
 async function conclude(result, option = null, release = null) {
   const q = view.question;
@@ -231,7 +295,9 @@ async function beginMic() {
 }
 async function sendTurn() {
   if (view.phase !== 'listening') return;
-  const release = performance.now();
+  return submitTurn(performance.now(), () => view.mic?.stop());
+}
+async function submitTurn(release, getBody) {
   enter('thinking');
   const controller = new AbortController(); view.turn = controller;
   const timeout = setTimeout(() => controller.abort(), 8000);
@@ -242,19 +308,21 @@ async function sendTurn() {
       headers['X-Mock-Case'] = $('mockCase').value;
       headers['X-Mock-Option'] = $('mockOption').value;
     } else headers['Content-Type'] = 'application/octet-stream';
-    const body = mock ? undefined : await view.mic.stop();
+    const body = mock ? undefined : await getBody();
+    if (controller.signal.aborted) return;
     if (!mock && !body) { await handleAnswer('unclear', null, release); return; }
     if (mock) await WAIT(350);
     const response = await fetch('/api/chat-turn', { method: 'POST', headers, body, signal: controller.signal });
     if (!response.ok) throw new Error('voice unavailable');
     const data = await response.json();
     if (!controller.signal.aborted) await handleAnswer(data.result, data.option, release);
-  } catch { if (view.phase === 'thinking') await handleAnswer('unavailable', null, release); }
+  } catch { if (view.turn === controller && view.phase === 'thinking') await handleAnswer('unavailable', null, release); }
   finally { clearTimeout(timeout); if (view.turn === controller) view.turn = null; }
 }
 async function endChat() {
   if (view.closing) return;
   view.closing = true;
+  closeHandsFree();
   view.question = null;
   await playClip(picnic && view.basketPacked ? 'picnic-bye' : 'bye');
   view.report.topics = [...view.report.topics];
@@ -280,9 +348,27 @@ function renderSummary(report) {
 
 $('primary').addEventListener('click', () => {
   if (view.phase === 'intro' || view.phase === 'end') startChat();
-  else if (view.phase === 'ready') beginMic();
+  else if (view.phase === 'ready') {
+    if (!automatic()) beginMic();
+    else openHandsFree().then((ok) => {
+      if (isReady() && ok) enter('ready');
+      else if (isReady() && view.handsError && !view.handsOpening && !view.hands?.active) {
+        view.support = true; enter('ready', 'noMic');
+      }
+    });
+  }
+  else if (view.phase === 'speaking' && view.interruptible && automatic() && view.hands?.active) {
+    view.interruptible = false; narrator.stop();
+  }
   else if (view.phase === 'listening') sendTurn();
 });
+$('micMode').addEventListener('change', () => {
+  if (isActive()) return;
+  view.micMode = $('micMode').value === 'handsfree' ? 'handsfree' : 'ptt';
+  try { if (automatic()) localStorage.setItem('pocket-english:mic-mode', 'handsfree'); else localStorage.removeItem('pocket-english:mic-mode'); } catch {}
+  applyView();
+});
+$('pauseMic').addEventListener('click', () => closeHandsFree('micPaused'));
 $('replay').addEventListener('click', () => { if (isReady()) askQuestion(); });
 $('hint').addEventListener('click', useHint);
 $('skip').addEventListener('click', () => { if (isReady()) conclude('skip'); });
@@ -292,11 +378,12 @@ $('clearSummary').addEventListener('click', () => {
   view.report = null; renderSummary(null);
 });
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) closeHandsFree('micPaused');
   if (document.hidden && ['listening', 'opening'].includes(view.phase)) {
     view.mic?.close(); enter('ready', 'stoppedMic');
   }
 });
-window.addEventListener('pagehide', () => { view.mic?.close(); view.turn?.abort(); narrator.stop(); });
+window.addEventListener('pagehide', () => { closeHandsFree(); view.mic?.close(); view.turn?.abort(); narrator.stop(); });
 localize(() => { document.title = tr(picnic ? 'picnicLink' : 'brand'); applyView(); });
 
 try {
