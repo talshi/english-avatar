@@ -19,6 +19,12 @@ python server.py
 
 Open **http://127.0.0.1:8765/**. Chrome permits microphone access on this loopback address. Click Start. The child taps the mic, waits for **Speak now**, speaks, then taps **Done speaking**. The mic stops at that tap, after eight seconds, or if the child leaves the tab. The first use may show a browser permission prompt. If the mic can't be opened, use either picture or check browser and macOS microphone permissions. Stop the server with Control-C.
 
+### The 3D Pipkin (optional, off by default)
+
+The lesson stage is drawn art. Add `?avatar=3d` to the address (for example **http://127.0.0.1:8765/?avatar=3d**) to swap Pipkin for a rigged 3D character while the shop, Button the rabbit and the counter stay drawn. Without that switch nothing 3D loads: the page does not fetch three.js or the model. If the model cannot load, the drawn Pipkin stays on screen.
+
+The character is `web/models/pipkin.glb` (about 2.7 MB), built from the Blender script kept outside this repository. three.js and the loader are vendored in `web/vendor/` so the app still makes no external requests. `node tests/avatar3d-stage.cjs` checks that the 3D character lines up with the drawn scene at phone and desktop widths and that the plain page loads nothing 3D.
+
 ### Look at the UI without using a microphone
 
 No pip packages, downloads, or mic permission are required for this mode; only Python 3.10+:

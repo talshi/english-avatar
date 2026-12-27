@@ -19,7 +19,8 @@ ITEMS = ('carrot', 'water')
 MOCK_CASES = ('match', 'item_only', 'miss', 'no_speech', 'unavailable')
 FILE_TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
               '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.wav': 'audio/wav',
-              '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2'}
+              '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2',
+              '.glb': 'model/gltf-binary'}
 OLLAMA = build_opener(ProxyHandler({}))  # Never consult ambient proxy settings.
 
 

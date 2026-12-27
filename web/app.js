@@ -303,3 +303,11 @@ try {
   for (const key of Object.keys(lines)) audioOf(key);
   summary(priorSummary()); render();
 } catch { text('notice', 'Start the Pocket Pet Shop server, then reload this page.'); }
+
+// The drawn scene is the default. ?avatar=3d swaps Pipkin for the 3D character and
+// keeps everything else in the drawing; if anything fails the drawn one stays visible.
+if (new URLSearchParams(location.search).get('avatar') === '3d') {
+  import('./avatar3d-stage.js')
+    .then(({ mountStageAvatar }) => mountStageAvatar({ stage }))
+    .catch((error) => { console.warn('3D avatar unavailable, keeping the drawn scene:', error); });
+}
