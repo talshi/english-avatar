@@ -8,6 +8,7 @@ mountArt(stage);
 const lesson = {
   '/colors': { title:'colorLesson', heading:'colorHeading', audio:'colors', demos:[['red','ball'],['blue','ball']], modes:['kite','gift'] },
   '/revisit': { title:'revisitLesson', heading:'revisitHeading', audio:'revisit', demos:[], modes:['basket','rabbit','parcel'] },
+  '/toyshop': { title:'toyshopLesson', heading:'toyshopHeading', audio:'toyshop', intro:'toyshopIntro', demos:[['blue-ball','toyshop'],['red-kite','toyshop']], modes:['toyshop'], combos:['blue-ball','red-ball','blue-kite','red-kite'] },
 }[location.pathname] || { title:'practiceLink', heading:'practiceHeading', audio:'practice', demos:[['jump','dog'],['run','dog']], modes:['cat','rabbit'] };
 const narrator = new Narrator(`/audio/${lesson.audio}`, stage.querySelector('.mouth'));
 const options = $('practicePictures');
@@ -17,7 +18,17 @@ let rounds;
 const { demos } = lesson;
 const swap = () => Math.random() < .5;
 const arrange = (choices) => (swap() ? [...choices] : [...choices].reverse());
+function shuffled(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; --i) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
 function setRounds() {
+  if (lesson.combos) {
+    // Colour plus toy: every round asks for one combination and shows all four.
+    rounds = shuffled(lesson.combos).slice(0, 3).map((target) => ({ target, scene: 'toyshop', order: shuffled(lesson.combos) }));
+    return;
+  }
   if (lesson.audio === 'revisit') {
     const skills = [['water','apple'],['jump','run'],['red','blue']];
     rounds = skills.map((choices, i) => ({ target: swap() ? choices[0] : choices[1], scene: lesson.modes[i], order: arrange(choices) }));
@@ -55,6 +66,7 @@ function itemDrawing(scene, word) {
   return `<svg viewBox="0 0 144 108" aria-hidden="true"><rect x="2" y="2" width="140" height="104" rx="14" fill="${ground}"/>${art}</svg>`;
 }
 function sceneDrawing(scene, word) {
+  if (scene === 'toyshop') { const [colour, object] = word.split('-'); return itemDrawing(object, colour); }
   return ['dog','cat','rabbit'].includes(scene) ? drawing(scene, word) : itemDrawing(scene, word);
 }
 function drawPictures() {
@@ -84,7 +96,7 @@ function render() {
   const heading = { intro: lesson.heading, model: 'practiceWatch', quiz: 'practicePick', end: 'practiceEnd' }[phase];
   $('heading').textContent = tr(heading);
   $('practiceTitle').textContent = tr(lesson.title);
-  $('subheading').textContent = tr(lesson.audio === 'revisit' ? 'revisitIntro' : 'practiceIntro');
+  $('subheading').textContent = tr(lesson.intro || (lesson.audio === 'revisit' ? 'revisitIntro' : 'practiceIntro'));
   $('subheading').hidden = phase !== 'intro';
   $('notice').textContent = notice ? tr(notice) : '';
   $('practiceStep').textContent = playing ? `${1 + index + (phase === 'quiz' ? demos.length : 0)} / ${demos.length + rounds.length}` : '';
