@@ -17,7 +17,16 @@ If one setting is consistently faster without changing decisions on these clips,
 python server.py --stt-threads 6
 ```
 
-Keep `python server.py` as the comparison. It is still 4 threads and the full encoder window. Don't combine thread tuning with the experimental `--stt-window auto` when comparing. A small speed gain may be noise, and a well-behaved synthetic clip does not verify real speech.
+Keep `python server.py` as the comparison. It is 4 threads and now the short encoder window, which is the app's default. Pass `--stt-window full` when you want to compare thread counts on the standard 30 second window instead, and don't change two settings at once. A small speed gain may be noise, and a well-behaved synthetic clip does not verify real speech.
+
+## Encoder window and turn latency
+
+`turn_latency.py` times one turn in the recognizer for every fixture, with the standard window and with the short one, and reports the median saving. `short_window_check.py` runs the same clips through the real judge for their question and reports whether the two windows reach the same decision, so a faster window cannot silently change what the app hears.
+
+```sh
+python benchmarks/turn_latency.py --threads 4 --reps 3
+python benchmarks/short_window_check.py
+```
 
 ## Compare model sizes without switching the app
 

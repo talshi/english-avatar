@@ -191,7 +191,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mock', action='store_true')
     parser.add_argument('--model-dir', type=Path, default=DEFAULT_MODEL)
-    parser.add_argument('--stt-window', choices=('full', 'auto'), default='full', help='auto is experimental: try a shorter encoder window before the standard one.')
+    parser.add_argument('--stt-window', choices=('full', 'auto'), default='auto', help='auto tries a shorter encoder window first and falls back to the standard one; full always uses the standard window.')
     parser.add_argument('--stt-threads', type=int, default=DEFAULT_THREADS, metavar='N', help=f'CPU threads for both local voice activities (1–{MAX_THREADS}; default {DEFAULT_THREADS}).')
     parser.add_argument('--ollama-model', help='Installed LOCAL model tag, exact name from ollama list. Skip for deterministic retry clips.')
     parser.add_argument('--host', default='127.0.0.1')
