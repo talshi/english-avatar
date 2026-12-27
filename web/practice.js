@@ -5,13 +5,15 @@ import { Narrator } from './narrator.js';
 const $ = (id) => document.getElementById(id);
 const stage = document.querySelector('.practice-stage');
 mountArt(stage);
+const requested = new URLSearchParams(location.search).get('lesson');
+const path = requested ? `/${requested}` : (location.pathname.replace(/\/+$/, '') || '/');
 const lesson = {
   '/colors': { title:'colorLesson', heading:'colorHeading', audio:'colors', demos:[['red','ball'],['blue','ball']], modes:['kite','gift'] },
   '/revisit': { title:'revisitLesson', heading:'revisitHeading', audio:'revisit', demos:[], modes:['basket','rabbit','parcel'] },
   '/toyshop': { title:'toyshopLesson', heading:'toyshopHeading', audio:'toyshop', intro:'toyshopIntro', demos:[['blue-ball','toyshop'],['red-kite','toyshop']], modes:['toyshop'], combos:['blue-ball','red-ball','blue-kite','red-kite'] },
   '/putaway': { title:'putawayLesson', heading:'putawayHeading', audio:'putaway', intro:'putawayIntro', demos:[['book-bag','putaway'],['pencil-desk','putaway']], modes:['putaway'], scene:'putaway', combos:['book-bag','book-desk','pencil-bag','pencil-desk'] },
-}[location.pathname] || { title:'practiceLink', heading:'practiceHeading', audio:'practice', demos:[['jump','dog'],['run','dog']], modes:['cat','rabbit'] };
-const narrator = new Narrator(`/audio/${lesson.audio}`, stage.querySelector('.mouth'));
+}[path] || { title:'practiceLink', heading:'practiceHeading', audio:'practice', demos:[['jump','dog'],['run','dog']], modes:['cat','rabbit'] };
+const narrator = new Narrator(`audio/${lesson.audio}`, stage.querySelector('.mouth'));
 const options = $('practicePictures');
 let phase = 'intro', loaded = false, busy = false, index = 0, helped = false, retry = false, heard = false, solved = '', notice = '';
 let result = { practiceIndependent: 0, practiceSupported: 0, practiceSkipped: 0 };
@@ -184,7 +186,7 @@ $('practiceHint').addEventListener('click', () => {
 window.addEventListener('pagehide', () => narrator.stop());
 localize(() => { document.title = tr(lesson.title); render(); });
 try {
-  const response = await fetch(`/${lesson.audio}.json`);
+  const response = await fetch(`${lesson.audio}.json`);
   if (!response.ok) throw new Error('missing audio index');
   const clips = await response.json();
   for (const key of Object.keys(clips)) narrator.clip(key);

@@ -46,6 +46,10 @@ python3 server.py --mock
 
 Open the same URL. The development menu lets you simulate a recognized answer, a shorter phrase, a different known answer, silence, or a lost voice service. In the first question the small mock-option menu chooses `cat` or `dog`. The shop has its own demo menu. Nothing is recorded and the summary labels mock runs.
 
+### What is published and what stays local
+
+The tap-a-picture lessons are published as a static site from `docs/` by GitHub Pages: no microphone, no recognizer, no conversation, and nothing is stored. Build it with `python scripts/build_site.py` and check it with `node tests/site.cjs`. The conversation with Pipkin, the recognizer and the voice run only on your own machine; do not publish those, because child audio would have to leave the computer.
+
 ### Response timing
 
 Start with the normal command above. Try the same five to ten short replies on two warm runs and note wrong/missed replies as well as the median in the adult panel. That timer ends at the first audible part of Pipkin’s answer. It does not measure the gap before tapping Done.
