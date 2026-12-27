@@ -65,6 +65,15 @@ async function main() {
     assert.ok(wide.w > 60 && wide.inside, `wide layout broke: ${JSON.stringify(wide)}`);
     await page.screenshot({ path: `${out}/stage3d-wide.png` });
 
+    const stats = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await stats.goto(`${address}/?avatar=3d&stats=1`);
+    await stats.waitForSelector('.pipkin3d-stats', { timeout: 40000 });
+    await wait(2200);
+    const readout = await stats.evaluate(() => document.querySelector('.pipkin3d-stats').textContent);
+    assert.match(readout, /ms median/, `readout missing: ${readout}`);
+    await stats.screenshot({ path: `${out}/stage3d-stats.png` });
+    await stats.close();
+
     const plain = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await plain.goto(`${address}/`);
     await wait(1200);

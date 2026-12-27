@@ -23,6 +23,8 @@ Open **http://127.0.0.1:8765/**. Chrome permits microphone access on this loopba
 
 The lesson stage is drawn art. Add `?avatar=3d` to the address (for example **http://127.0.0.1:8765/?avatar=3d**) to swap Pipkin for a rigged 3D character while the shop, Button the rabbit and the counter stay drawn. Without that switch nothing 3D loads: the page does not fetch three.js or the model. If the model cannot load, the drawn Pipkin stays on screen.
 
+To check a real device, add `&stats=1` as well (`?avatar=3d&stats=1`). A small line then appears at the bottom of the scene with the median and p95 frame time and the number of frames sampled. Read the median after about fifteen seconds, and say whether the character moves smoothly.
+
 The character is `web/models/pipkin.glb` (about 2.7 MB), built from the Blender script kept outside this repository. three.js and the loader are vendored in `web/vendor/` so the app still makes no external requests. `node tests/avatar3d-stage.cjs` checks that the 3D character lines up with the drawn scene at phone and desktop widths and that the plain page loads nothing 3D.
 
 ### Look at the UI without using a microphone

@@ -30,6 +30,23 @@ export async function mountStageAvatar({ stage = document.querySelector('.stage'
   pipkin.style.visibility = 'hidden';
   stage.dataset.avatar = '3d';
 
+  // ?avatar=3d&stats=1 shows a readout for checking a real device by eye.
+  let readout = null;
+  let timer = null;
+  if (new URLSearchParams(location.search).get('stats') === '1') {
+    readout = document.createElement('div');
+    readout.className = 'pipkin3d-stats';
+    readout.setAttribute('role', 'status');
+    stage.appendChild(readout);
+    const tick = () => {
+      const s = viewer.sample();
+      readout.textContent = `${s.medianFrameMs} ms median - ${s.p95FrameMs} ms p95 - ${s.frames} frames`;
+      window.__stage3dStats = s;
+    };
+    tick();
+    timer = setInterval(tick, 1000);
+  }
+
   const observer = new ResizeObserver(place);
   observer.observe(stage);
   window.addEventListener('resize', place);
@@ -38,6 +55,8 @@ export async function mountStageAvatar({ stage = document.querySelector('.stage'
     viewer,
     place,
     stop() {
+      if (timer) clearInterval(timer);
+      readout?.remove();
       observer.disconnect();
       window.removeEventListener('resize', place);
       viewer.stop();
