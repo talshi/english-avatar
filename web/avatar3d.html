@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="he">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pipkin 3D preview</title>
+<style>
+  :root { color-scheme: light; }
+  html, body { margin: 0; height: 100%; background: #f4e9d8; font-family: system-ui, sans-serif; }
+  body { display: grid; place-items: center; }
+  #stage { width: min(92vw, 520px); aspect-ratio: 1; background: radial-gradient(circle at 50% 30%, #fff7ec, #efdfc8); border-radius: 28px; box-shadow: 0 18px 40px rgba(96, 64, 43, .18); overflow: hidden; position: relative; }
+  #stage .pipkin3d-canvas { display: block; width: 100%; height: 100%; }
+  #stats { position: fixed; inset-inline: 0; bottom: 12px; text-align: center; font: 13px/1.5 ui-monospace, monospace; color: #6a4c39; }
+  #fail { position: fixed; inset: 0; display: none; place-items: center; padding: 24px; text-align: center; color: #8a3b2f; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<p id="stats">טוען…</p>
+<p id="fail"></p>
+<script type="module">
+import { mountPipkin3D } from './avatar3d.js';
+const stage = document.getElementById('stage');
+const statsEl = document.getElementById('stats');
+try {
+  const viewer = await mountPipkin3D(stage);
+  window.pipkin3d = viewer;
+  setInterval(() => {
+    const s = viewer.sample();
+    statsEl.textContent = `${s.medianFrameMs} ms median · ${s.p95FrameMs} ms p95 · ${s.triangles} triangles · ${s.drawCalls} draw calls`;
+    window.__pipkinStats = s;
+  }, 500);
+} catch (error) {
+  const fail = document.getElementById('fail');
+  fail.style.display = 'grid';
+  fail.textContent = `טעינת המודל נכשלה: ${error.message}`;
+  window.__pipkinError = String(error && error.message || error);
+}
+</script>
+</body>
+</html>
