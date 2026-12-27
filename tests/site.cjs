@@ -7,7 +7,8 @@ const { chromium } = require('playwright');
 
 const port = '18881';
 const origin = `http://127.0.0.1:${port}`;
-const base = `${origin}/english-avatar`;
+const live = process.env.SITE_BASE || '';
+const base = live || `${origin}/english-avatar`;
 const out = process.env.SHOT_DIR || '/tmp';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const locale = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'web', 'locale.js'), 'utf8');
@@ -24,8 +25,8 @@ const stub = () => {
 };
 
 async function main() {
-  const server = spawn('python3', ['-m', 'http.server', port, '--directory', '/tmp/site'], { stdio: 'ignore' });
-  await wait(900);
+  const server = live ? null : spawn('python3', ['-m', 'http.server', port, '--directory', '/tmp/site'], { stdio: 'ignore' });
+  if (!live) await wait(900);
   const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN, args: ['--no-sandbox'] });
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -52,7 +53,7 @@ async function main() {
       await page.locator('#practiceMain').click();
       await page.waitForFunction(() => window.practicePlayed.length > 0, null, { timeout: 15000 });
       const played = await page.evaluate(() => window.practicePlayed[0]);
-      assert.ok(played.startsWith('/english-avatar/audio/'), `clip should load from the site folder: ${played}`);
+      assert.ok(played.startsWith(`${new URL(base).pathname}/audio/`), `clip should load from the site folder: ${played}`);
     }
 
     await page.goto(`${base}/practice.html?lesson=toyshop`);
@@ -70,10 +71,10 @@ async function main() {
     assert.deepEqual(outside, [], `external requests: ${outside.join(', ')}`);
     assert.deepEqual(failed, [], `failed requests: ${failed.join(', ')}`);
     assert.deepEqual(errors, [], `page errors: ${errors.join(' | ')}`);
-    console.log('Published lessons site: landing page, four lessons, clips from the site folder, no external requests.');
+    console.log(`Published lessons site at ${base}: landing page, four lessons, clips from the site folder, no external requests.`);
   } finally {
     await browser.close();
-    server.kill();
+    if (server) server.kill();
   }
 }
 
