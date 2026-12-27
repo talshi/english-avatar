@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חֲנוּת הַחַיּוֹת | Pocket English</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+
+<header class="top"><div class="brand"><span class="brand-icon"><svg><use href="#paw"/></svg></span><span data-i18n="shopBrand">חֲנוּת הַחַיּוֹת</span></div><nav class="top-nav" data-i18n-label="nav"><a href="/" class="local" data-i18n="talkLink">לַשִּׂיחָה</a><button type="button" class="local" id="langToggle" lang="en">English</button></nav></header>
+<main>
+  <div class="step-row"><div id="episode" data-i18n="shopKicker">פְּעִילוּת</div><ol data-i18n-label="progressArea" id="steps"><li>1 <span data-i18n="stepOne">אֹכֶל</span></li><li>2 <span data-i18n="stepTwo">מַיִם</span></li></ol></div>
+  <section class="stage" data-i18n-label="sceneArea" data-state="intro">
+
+    <div class="stage-label"><span class="tiny-paw"><svg><use href="#paw"/></svg></span> <span data-i18n="shopLabel">הַחֲנוּת שֶׁל פִּיפְּקִין</span></div>
+    <div class="caption" id="caption" aria-live="polite" hidden><span class="speaker">PIPKIN</span><span id="captionText" lang="en" dir="ltr"></span></div>
+    <span class="name-tag" aria-hidden="true" lang="en" dir="ltr">Button</span>
+  </section>
+  <section class="play-panel" data-i18n-label="controlsArea">
+    <div class="prosody"><p id="kicker">פְּעִילוּת בְּאַנְגְּלִית</p><h1 id="heading">שָׁלוֹם!</h1><p id="subheading">בַּאטוֹן צָרִיךְ עֶזְרָה.</p></div>
+    <div class="demo-steps" aria-label="לוחצים על המיקרופון, מדברים ולוחצים סיום"><span><svg><use href="#mic"/></svg> <b data-i18n="tap">לִלְחֹץ</b></span><svg><use href="#arrow"/></svg><span><svg><use href="#sound"/></svg> <b data-i18n="talk">לְדַבֵּר</b></span><svg><use href="#arrow"/></svg><span><svg><use href="#stop"/></svg> <b data-i18n="done">סִיּוּם</b></span></div>
+    <div id="options" class="options" data-i18n-label="choicesArea" hidden></div>
+    <div class="actions"><button type="button" class="secondary" id="replay" hidden><svg><use href="#sound"/></svg><span data-i18n="hear">לִשְׁמֹעַ</span></button><button type="button" class="primary" id="primary" disabled><svg><use id="primaryIcon" href="#play"/></svg><span id="primaryText">מַתְחִילִים</span></button><button type="button" class="secondary" id="hint" hidden><svg><use href="#bulb"/></svg><span data-i18n="hint">רֶמֶז</span></button></div>
+    <div id="hintCard" lang="he" dir="rtl" hidden></div>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <div class="mock-controls" id="mockControls" hidden><label for="mockCase" data-i18n="mockLabel">בדיקה בלי מיקרופון</label><select id="mockCase"><option value="match" data-i18n="mockMatch">ביטוי זוהה</option><option value="item_only" data-i18n="mockItem">הפריט זוהה</option><option value="miss" data-i18n="mockMiss">מילה אחרת</option><option value="no_speech" data-i18n="mockSilent">לא נקלט דיבור</option><option value="unavailable" data-i18n="mockUnavailable">המיקרופון לא זמין</option></select></div>
+  </section>
+  <section id="summary" class="summary" aria-labelledby="summaryTitle" hidden><h2 id="summaryTitle" data-i18n="parentTitle">למבוגרים</h2><div id="summaryRows"></div><p data-i18n="shopSummaryCaveat">זיהוי דיבור בודק מה המיקרופון קלט. בחירת תמונה יכולה להראות הבנה, אבל ייתכן שהרמז כבר גילה את התשובה. זה לא ציון הגייה.</p><p id="metrics"></p><div class="summary-actions"><button id="replayScene" type="button" class="secondary"><svg><use href="#play"/></svg> <span data-i18n="sceneReplay">לשחק שוב</span></button><button id="clearSummary" type="button" class="secondary quiet"><span data-i18n="clearSummary">למחוק סיכום</span></button></div></section>
+</main>
+<footer><svg><use href="#lock"/></svg><span data-i18n="privacy">לא נשמרות הקלטות. הסיכום נשאר בדפדפן הזה.</span></footer>
+</body></html>

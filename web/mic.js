@@ -1,8 +1,16 @@
 const MAX_SECONDS = 8;
 const TARGET_RATE = 16000;
+const processors = new WeakMap();
+export function prepareCapture(context) {
+  if (!processors.has(context)) processors.set(context, context.audioWorklet.addModule('/capture.js').catch((error) => {
+    processors.delete(context);
+    throw error;
+  }));
+  return processors.get(context);
+}
 
 export class Mic {
-  constructor(context) { this.context = context; this.session = null; this.module = null; }
+  constructor(context) { this.context = context; this.session = null; }
 
   async start(onLimit, onOpen) {
     if (!window.isSecureContext || !navigator.mediaDevices) throw new Error('secure context required');
@@ -11,7 +19,7 @@ export class Mic {
     this.session = session;
     try {
       await this.context.resume();
-      this.module ??= this.context.audioWorklet.addModule('/capture.js').catch((error) => { this.module = null; throw error; });
+      this.module ??= this.context.audioWorklet.addModule('/capture.js').catch((error) => { throw error; });
       await this.module;
       if (this.session !== session) return false;
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }, video: false });
@@ -51,21 +59,25 @@ export class Mic {
   async stop() {
     const session = this.close();
     if (!session || session.count < this.context.sampleRate * .2) return null;
-    const offline = new OfflineAudioContext(1, Math.floor(session.count * TARGET_RATE / this.context.sampleRate), TARGET_RATE);
-    const raw = offline.createBuffer(1, session.count, this.context.sampleRate);
-    let index = 0;
-    for (const chunk of session.chunks) { raw.copyToChannel(chunk, 0, index); index += chunk.length; }
-    const node = offline.createBufferSource();
-    node.buffer = raw;
-    node.connect(offline.destination);
-    node.start();
-    const normalized = (await offline.startRendering()).getChannelData(0);
-    const data = new ArrayBuffer(normalized.length * 2);
-    const view = new DataView(data);
-    for (let i = 0; i < normalized.length; i++) {
-      const v = Math.max(-1, Math.min(1, normalized[i]));
-      view.setInt16(i * 2, Math.round(v * (v < 0 ? 32768 : 32767)), true);
-    }
-    return data;
+    return toPcm(session.chunks, this.context.sampleRate, session.count);
   }
+}
+
+export async function toPcm(chunks, rate, count) {
+  const offline = new OfflineAudioContext(1, Math.floor(count * TARGET_RATE / rate), TARGET_RATE);
+  const raw = offline.createBuffer(1, count, rate);
+  let index = 0;
+  for (const chunk of chunks) { raw.copyToChannel(chunk, 0, index); index += chunk.length; }
+  const node = offline.createBufferSource();
+  node.buffer = raw;
+  node.connect(offline.destination);
+  node.start();
+  const normalized = (await offline.startRendering()).getChannelData(0);
+  const data = new ArrayBuffer(normalized.length * 2);
+  const view = new DataView(data);
+  for (let i = 0; i < normalized.length; i++) {
+    const v = Math.max(-1, Math.min(1, normalized[i]));
+    view.setInt16(i * 2, Math.round(v * (v < 0 ? 32768 : 32767)), true);
+  }
+  return data;
 }

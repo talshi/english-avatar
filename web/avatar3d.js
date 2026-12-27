@@ -39,6 +39,7 @@ export async function mountPipkin3D(container, options = {}) {
   const model = gltf.scene;
   scene.add(model);
 
+
   // soft contact shadow so the character sits on the page instead of floating
   const shadowCanvas = document.createElement('canvas');
   shadowCanvas.width = shadowCanvas.height = 128;

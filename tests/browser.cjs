@@ -28,7 +28,8 @@ async function main() {
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('request', (request) => { if (!request.url().startsWith(address)) outside.push(request.url()); });
-    await page.goto(address);
+    await page.addInitScript(() => localStorage.setItem('pocket-english:language', 'en'));
+    await page.goto(`${address}/shop`);
     await page.locator('#primary:enabled').waitFor();
     await page.evaluate(() => document.fonts.ready);
     if (mode === 'mock') await page.screenshot({ path: `${out}/pocket-shop-opening.png`, fullPage: true });

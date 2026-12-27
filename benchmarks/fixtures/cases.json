@@ -1,0 +1,10 @@
+[
+  {"id":"pet-dog","question":"pet-pick","result":"correct","option":"dog","line":"I like dogs.","voice":"af_heart"},
+  {"id":"pet-cat","question":"pet-pick","result":"correct","option":"cat","line":"I love cats.","voice":"am_michael"},
+  {"id":"pet-two","question":"pet-pick","result":"unclear","option":null,"line":"Both cats and dogs.","voice":"am_michael"},
+  {"id":"pet-negation","question":"pet-pick","result":"unclear","option":null,"line":"I do not like dogs.","voice":"af_heart"},
+  {"id":"picnic-word","question":"picnic-water","result":"short","option":"water","line":"Water.","voice":"af_heart"},
+  {"id":"picnic-request","question":"picnic-apple","result":"correct","option":"apple","line":"An apple, please.","voice":"af_heart"},
+  {"id":"picnic-wrong-item","question":"picnic-water","result":"other","option":null,"line":"An apple, please.","voice":"am_michael"},
+  {"id":"background","question":"pet-pick","result":"unclear","option":null,"line":null,"voice":null}
+]

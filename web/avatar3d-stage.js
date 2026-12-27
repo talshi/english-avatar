@@ -51,7 +51,7 @@ export async function mountStageAvatar({ stage = document.querySelector('.stage'
   observer.observe(stage);
   window.addEventListener('resize', place);
 
-  return {
+  const handle = {
     viewer,
     place,
     stop() {
@@ -65,4 +65,7 @@ export async function mountStageAvatar({ stage = document.querySelector('.stage'
       delete stage.dataset.avatar;
     },
   };
+  // handy when checking a real device by hand
+  window.__stage3d = handle;
+  return handle;
 }
