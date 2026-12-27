@@ -7,6 +7,7 @@ encoder window answered. Nothing is uploaded and no transcript is printed.
 Usage: python benchmarks/turn_roundtrip.py
 """
 import json
+import os
 import subprocess
 import sys
 import time
@@ -51,8 +52,9 @@ def post_turn(clip, question):
 
 
 def main():
+    extra = ['--stt-window', os.environ['STT_WINDOW']] if os.environ.get('STT_WINDOW') else []
     server = subprocess.Popen(
-        [sys.executable, 'server.py', '--port', PORT, '--model-dir', 'models/whisper-small.en'],
+        [sys.executable, 'server.py', '--port', PORT, '--model-dir', os.environ.get('MODEL_DIR', 'models/whisper-small.en'), *extra],
         cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     try:
