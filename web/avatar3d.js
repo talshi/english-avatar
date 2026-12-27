@@ -39,6 +39,9 @@ export async function mountPipkin3D(container, options = {}) {
   const model = gltf.scene;
   scene.add(model);
 
+  // The mouth hangs on its own jaw bone, so the app can open it while a line plays.
+  const jaw = model.getObjectByName('jaw');
+
 
   // soft contact shadow so the character sits on the page instead of floating
   const shadowCanvas = document.createElement('canvas');
@@ -106,6 +109,13 @@ export async function mountPipkin3D(container, options = {}) {
   return {
     stats,
     sample,
+    hasMouth: Boolean(jaw),
+    // 0 = closed, 1 = as open as the character goes
+    setMouth(openness) {
+      if (!jaw) return;
+      const amount = Math.min(1, Math.max(0, Number(openness) || 0));
+      jaw.scale.setScalar(1 + amount * 0.9);
+    },
     stop() {
       running = false;
       observer.disconnect();

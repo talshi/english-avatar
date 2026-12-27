@@ -54,6 +54,8 @@ export async function mountStageAvatar({ stage = document.querySelector('.stage'
   const handle = {
     viewer,
     place,
+    hasMouth: viewer.hasMouth,
+    setMouth: (openness) => viewer.setMouth(openness),
     stop() {
       if (timer) clearInterval(timer);
       readout?.remove();

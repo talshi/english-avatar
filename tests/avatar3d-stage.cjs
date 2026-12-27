@@ -74,6 +74,20 @@ async function main() {
     await stats.screenshot({ path: `${out}/stage3d-stats.png` });
     await stats.close();
 
+    // The character speaks: the page narrator must hand its mouth signal to the 3D jaw.
+    const mouth = await page.evaluate(() => {
+      const handle = window.__stage3d;
+      handle.setMouth(0);
+      const closed = handle.viewer.hasMouth;
+      handle.setMouth(1);
+      return { hasMouth: closed, wired: document.querySelector('.stage').dataset.mouth };
+    });
+    assert.equal(mouth.hasMouth, true, 'the model should expose a jaw');
+    assert.equal(mouth.wired, '3d', 'the page narrator should hand its mouth signal to the 3D character');
+    await wait(400);
+    await page.screenshot({ path: `${out}/stage3d-mouth.png` });
+    await page.evaluate(() => window.__stage3d.setMouth(0));
+
     const plain = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await plain.goto(`${address}/`);
     await wait(1200);
@@ -89,7 +103,7 @@ async function main() {
 
     assert.deepEqual(external, [], `external requests: ${external.join(', ')}`);
     assert.deepEqual(errors, [], `page errors: ${errors.join(' | ')}`);
-    console.log(JSON.stringify({ ok: true, geometry, wide, untouched }, null, 2));
+    console.log(JSON.stringify({ ok: true, geometry, wide, mouth, untouched }, null, 2));
   } finally {
     await browser.close();
     server.kill();

@@ -10,13 +10,25 @@ const picnic = location.pathname === '/picnic';
 const lesson = picnic ? 'picnic' : null;
 const stage = document.querySelector('.talk-stage');
 mountArt(stage);
-const narrator = new Narrator('/audio/talk', stage.querySelector('.mouth'));
+// The narrator drives the drawn mouth by setting ry on it. Routing that through an
+// object lets the 3D character take the same signal once it has mounted.
+const drawnMouth = stage.querySelector('.mouth');
+const mouthTarget = { setAttribute: (name, value) => drawnMouth.setAttribute(name, value) };
+const narrator = new Narrator('/audio/talk', mouthTarget);
 
 // The drawn scene is the default. ?avatar=3d swaps Pipkin for the 3D character and
 // keeps everything else drawn; if anything fails the drawn one stays visible.
 if (new URLSearchParams(location.search).get('avatar') === '3d') {
   import('./avatar3d-stage.js')
     .then(({ mountStageAvatar }) => mountStageAvatar({ stage }))
+    .then((handle) => {
+      if (!handle || !handle.hasMouth) return;
+      stage.dataset.mouth = '3d';
+      // the drawn mouth runs from ry 2 (closed) to about 13 (wide open)
+      mouthTarget.setAttribute = (name, value) => {
+        if (name === 'ry') handle.setMouth((Number(value) - 2) / 11);
+      };
+    })
     .catch((error) => { console.warn('3D avatar unavailable, keeping the drawn scene:', error); });
 }
 const storageKey = 'pocket-english:chat-summary:v1';
