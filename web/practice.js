@@ -11,6 +11,7 @@ const lesson = {
   '/colors': { title:'colorLesson', heading:'colorHeading', audio:'colors', demos:[['red','ball'],['blue','ball']], modes:['kite','gift'] },
   '/revisit': { title:'revisitLesson', heading:'revisitHeading', audio:'revisit', demos:[], modes:['basket','rabbit','parcel'] },
   '/toyshop': { title:'toyshopLesson', heading:'toyshopHeading', audio:'toyshop', intro:'toyshopIntro', demos:[['blue-ball','toyshop'],['red-kite','toyshop']], modes:['toyshop'], combos:['blue-ball','red-ball','blue-kite','red-kite'] },
+  '/birthday': { title:'birthdayLesson', heading:'birthdayHeading', audio:'birthday', intro:'birthdayIntro', demos:[['two-balloons','birthday'],['three-cakes','birthday']], modes:['birthday'], scene:'birthday', combos:['two-balloons','three-balloons','two-cakes','three-cakes'] },
   '/putaway': { title:'putawayLesson', heading:'putawayHeading', audio:'putaway', intro:'putawayIntro', demos:[['book-bag','putaway'],['pencil-desk','putaway']], modes:['putaway'], scene:'putaway', combos:['book-bag','book-desk','pencil-bag','pencil-desk'] },
 }[path] || { title:'practiceLink', heading:'practiceHeading', audio:'practice', demos:[['jump','dog'],['run','dog']], modes:['cat','rabbit'] };
 const narrator = new Narrator(`audio/${lesson.audio}`, stage.querySelector('.mouth'));
@@ -84,7 +85,35 @@ function putawayDrawing(word) {
     : `${item(place === 'desk' && object === 'book' ? -8 : -12)}<rect x="24" y="56" width="96" height="10" rx="4" fill="#bd8f5f" stroke="#8a6134" stroke-width="2.5"/><rect x="34" y="66" width="10" height="30" rx="2" fill="#a97c50"/><rect x="100" y="66" width="10" height="30" rx="2" fill="#a97c50"/>`;
   return `<svg viewBox="0 0 144 108" aria-hidden="true"><rect x="2" y="2" width="140" height="104" rx="14" fill="${ground}"/>${scene}</svg>`;
 }
+// How many: the same party things in two small quantities, so the child has to
+// count what it hears instead of just recognising the object.
+function birthdayDrawing(word) {
+  const [count, object] = word.split('-');
+  const total = { two: 2, three: 3 }[count];
+  const ground = object === 'balloons' ? '#e9f0f6' : '#f6ece0';
+  let art = '';
+  if (object === 'balloons') {
+    const tones = ['#dc4f4e', '#3679c9', '#e2a53c'];
+    for (let i = 0; i < total; ++i) {
+      const x = 40 + i * 32;
+      const y = 34 + (i % 2) * 6;
+      art += `<path d="M${x} ${y + 26}q-6 14 2 22" fill="none" stroke="#8a7f6b" stroke-width="2"/>`
+        + `<ellipse cx="${x}" cy="${y + 12}" rx="14" ry="17" fill="${tones[i]}" stroke="#00000018" stroke-width="2"/>`
+        + `<path d="M${x - 4} ${y + 2}q4-5 8 0" fill="none" stroke="#ffffff90" stroke-width="3"/>`;
+    }
+  } else {
+    for (let i = 0; i < total; ++i) {
+      const x = 26 + i * 33;
+      art += `<rect x="${x}" y="${58}" width="28" height="26" rx="5" fill="#f3d9b0" stroke="#b98a5c" stroke-width="2.5"/>`
+        + `<path d="M${x} 64h28" stroke="#e0b98a" stroke-width="3"/>`
+        + `<rect x="${x + 11}" y="${44}" width="4" height="14" fill="#c9a06b"/>`
+        + `<path d="M${x + 13} ${44}q-5-8 0-11 5 3 0 11" fill="#f0a53c"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 144 108" aria-hidden="true"><rect x="2" y="2" width="140" height="104" rx="14" fill="${ground}"/>${art}</svg>`;
+}
 function sceneDrawing(scene, word) {
+  if (scene === 'birthday') return birthdayDrawing(word);
   if (scene === 'putaway') return putawayDrawing(word);
   if (scene === 'toyshop') { const [colour, object] = word.split('-'); return itemDrawing(object, colour); }
   return ['dog','cat','rabbit'].includes(scene) ? drawing(scene, word) : itemDrawing(scene, word);
