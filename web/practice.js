@@ -9,6 +9,7 @@ const lesson = {
   '/colors': { title:'colorLesson', heading:'colorHeading', audio:'colors', demos:[['red','ball'],['blue','ball']], modes:['kite','gift'] },
   '/revisit': { title:'revisitLesson', heading:'revisitHeading', audio:'revisit', demos:[], modes:['basket','rabbit','parcel'] },
   '/toyshop': { title:'toyshopLesson', heading:'toyshopHeading', audio:'toyshop', intro:'toyshopIntro', demos:[['blue-ball','toyshop'],['red-kite','toyshop']], modes:['toyshop'], combos:['blue-ball','red-ball','blue-kite','red-kite'] },
+  '/putaway': { title:'putawayLesson', heading:'putawayHeading', audio:'putaway', intro:'putawayIntro', demos:[['book-bag','putaway'],['pencil-desk','putaway']], modes:['putaway'], scene:'putaway', combos:['book-bag','book-desk','pencil-bag','pencil-desk'] },
 }[location.pathname] || { title:'practiceLink', heading:'practiceHeading', audio:'practice', demos:[['jump','dog'],['run','dog']], modes:['cat','rabbit'] };
 const narrator = new Narrator(`/audio/${lesson.audio}`, stage.querySelector('.mouth'));
 const options = $('practicePictures');
@@ -26,7 +27,8 @@ function shuffled(list) {
 function setRounds() {
   if (lesson.combos) {
     // Colour plus toy: every round asks for one combination and shows all four.
-    rounds = shuffled(lesson.combos).slice(0, 3).map((target) => ({ target, scene: 'toyshop', order: shuffled(lesson.combos) }));
+    const scene = lesson.scene || 'toyshop';
+    rounds = shuffled(lesson.combos).slice(0, 3).map((target) => ({ target, scene, order: shuffled(lesson.combos) }));
     return;
   }
   if (lesson.audio === 'revisit') {
@@ -65,7 +67,23 @@ function itemDrawing(scene, word) {
   const ground = {ball:'#eee7d4',kite:'#dcebf1',gift:'#eddfce',parcel:'#e5dfef',basket:'#e4ecd6'}[scene];
   return `<svg viewBox="0 0 144 108" aria-hidden="true"><rect x="2" y="2" width="140" height="104" rx="14" fill="${ground}"/>${art}</svg>`;
 }
+// Object plus place: the same object shown once in the bag and once on the desk,
+// so the child has to hear both parts of "Put the book in the bag."
+function putawayDrawing(word) {
+  const [object, place] = word.split('-');
+  const item = (dy) => object === 'book'
+    ? `<rect x="50" y="${30 + dy}" width="44" height="34" rx="4" fill="#3f7fbf" stroke="#2b5b8c" stroke-width="3"/><path d="M57 ${31 + dy}v32" stroke="#f4f7fb" stroke-width="3" opacity=".8"/>`
+    : `<rect x="58" y="${24 + dy}" width="15" height="44" rx="2" fill="#f2c14e" stroke="#c99a2e" stroke-width="2.5"/><path d="M58 ${24 + dy}l7.5-12 7.5 12z" fill="#f0dfc4" stroke="#c99a2e" stroke-width="2.5"/><path d="M62.5 ${19 + dy}l3-5 3 5z" fill="#4a4a4a"/>`;
+  const ground = place === 'bag' ? '#eef1e2' : '#f2e9d8';
+  const scene = place === 'bag'
+    // the object peeks out of an open bag
+    ? `${item(-26)}<path d="M40 44h64l-6 46q-26 7-52 0z" fill="#c98f5f" stroke="#8a5c36" stroke-width="3"/><path d="M40 44q32-15 64 0" fill="none" stroke="#8a5c36" stroke-width="4"/><path d="M50 44q0-19 22-19t22 19" fill="none" stroke="#8a5c36" stroke-width="3"/><path d="M52 62h40" stroke="#a97445" stroke-width="2.5" opacity=".8"/>`
+    // the object rests on the desk top
+    : `${item(place === 'desk' && object === 'book' ? -8 : -12)}<rect x="24" y="56" width="96" height="10" rx="4" fill="#bd8f5f" stroke="#8a6134" stroke-width="2.5"/><rect x="34" y="66" width="10" height="30" rx="2" fill="#a97c50"/><rect x="100" y="66" width="10" height="30" rx="2" fill="#a97c50"/>`;
+  return `<svg viewBox="0 0 144 108" aria-hidden="true"><rect x="2" y="2" width="140" height="104" rx="14" fill="${ground}"/>${scene}</svg>`;
+}
 function sceneDrawing(scene, word) {
+  if (scene === 'putaway') return putawayDrawing(word);
   if (scene === 'toyshop') { const [colour, object] = word.split('-'); return itemDrawing(object, colour); }
   return ['dog','cat','rabbit'].includes(scene) ? drawing(scene, word) : itemDrawing(scene, word);
 }

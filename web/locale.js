@@ -18,6 +18,8 @@ const dictionary = {
   revisitIntro: ['מַקְשִׁיבִים וּבוֹחֲרִים. אֶפְשָׁר לִשְׁמֹעַ שׁוּב.', 'Listen and choose. You can hear it again.'],
   toyshopLesson: ['חֲנוּת הַצַּעֲצוּעִים', 'The toy shop'], toyshopHeading: ['אֵיזֶה צַעֲצוּעַ?', 'Which toy?'],
   toyshopIntro: ['פִּיפְּקִין מְבַקֵּשׁ צֶבַע וְצַעֲצוּעַ. מַקְשִׁיבִים וְלוֹחֲצִים.', 'Pipkin asks for a colour and a toy. Listen, then tap.'],
+  putawayLesson: ['מְסַדְּרִים אֶת הַכִּיתָּה', 'Putting things away'], putawayHeading: ['אֵיפֹה לָשִׂים?', 'Where does it go?'],
+  putawayIntro: ['פִּיפְּקִין אוֹמֵר לְאָן לָשִׂים כָּל דָּבָר. מַקְשִׁיבִים וְלוֹחֲצִים.', 'Pipkin says where each thing goes. Listen, then tap.'],
   practiceLink: ['מִשְׂחַק שְׁמִיעָה', 'Listening game'], practiceHeading: ['מָה הַחַיָּה עוֹשָׂה?', 'What is the animal doing?'],
   practiceIntro: ['מַקְשִׁיבִים לְפִיפְּקִין וּבוֹחֲרִים תְּמוּנָה.', 'Listen to Pipkin, then tap a picture.'],
   practiceWatch: ['מִסְתַּכְּלִים וּמַקְשִׁיבִים', 'Watch and listen'], practicePick: ['בּוֹחֲרִים תְּמוּנָה', 'Tap a picture'],
