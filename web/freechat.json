@@ -1,0 +1,63 @@
+{
+  "ladder": [
+    {
+      "id": "day",
+      "topic": "",
+      "text": "What do you want to tell me today?"
+    },
+    {
+      "id": "play",
+      "topic": "play",
+      "text": "What did you play?"
+    },
+    {
+      "id": "colours",
+      "topic": "colours",
+      "text": "What did you colour?"
+    },
+    {
+      "id": "food",
+      "topic": "food",
+      "text": "What did you eat?"
+    },
+    {
+      "id": "friends",
+      "topic": "school",
+      "text": "Who did you play with?"
+    },
+    {
+      "id": "animals",
+      "topic": "animals",
+      "text": "What animals do you like?"
+    },
+    {
+      "id": "family",
+      "topic": "family",
+      "text": "Who is at home with you?"
+    },
+    {
+      "id": "feelings",
+      "topic": "feelings",
+      "text": "Are you happy today?"
+    }
+  ],
+  "openers": {
+    "day": "I like hearing about your day!",
+    "play": "Playing is fun!",
+    "colours": "I love colours!",
+    "food": "Yummy!",
+    "school": "Friends are nice!",
+    "animals": "Animals are lovely!",
+    "family": "That sounds cosy!",
+    "feelings": "Thank you for telling me!",
+    "weather": "The weather is interesting!"
+  },
+  "deflections": {
+    "gentle": {
+      "line": "Let us talk about something fun!"
+    },
+    "firm": {
+      "line": "That is not for me. Let us talk about your day."
+    }
+  }
+}

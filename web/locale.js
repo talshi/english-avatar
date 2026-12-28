@@ -83,6 +83,8 @@ const dictionary = {
   skipQuestion: ['שְׁאֵלָה אַחֶרֶת', 'Another question'], mockShort: ['תשובה קצרה', 'Short answer'],
   micSteps: ['לוחצים על המיקרופון, עונים, ואז לוחצים סיום', 'Tap, talk, then tap Done'],
   talkTopics: ['נושאים בשיחה:', 'Topics in this chat:'],
+  freeLink: ['מְדַבְּרִים עִם פִּיפְּקִין', 'Talk with Pipkin'],
+  freeOpening: ['מְדַבְּרִים עַל הַיּוֹם', 'Talking about your day'], freeSub: ['פִּיפְּקִין שׁוֹאֵל, אַתָּה מְסַפֵּר. אֶפְשָׁר לְדַבֵּר אוֹ לִכְתֹּב.', 'Pipkin asks, you tell. You can speak or type.'], didNotHear: ['לֹא שָׁמַעְתִּי. נְסַפֵּר עוֹד פַּעַם?', 'I did not hear you. Tell me again?'],
   topicFriends: ['מִי אַתָּה?', 'Saying hello'], topicAnimals: ['חַיּוֹת', 'Animals'], topicToys: ['צַעֲצוּעִים וּצְבָעִים', 'Toys and colours'], topicFood: ['אֹכֶל וּשְׁתִיָּה', 'Food and drink'],
   correctSpoken: ['תשובות מתאימות שהמיקרופון קלט', 'Matching spoken answers picked up'], assistedTurns: ['תשובות עם רמז או באמצעות בחירה', 'Answers with a hint or using a choice'],
   skippedTurns: ['שאלות שנסגרו בלי תשובה', 'Questions moved on from without an answer'], unclearTurns: ['ניסיונות ללא תשובה קולית ברורה', 'Voice attempts without a clear answer'],

@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
 
+import freechat
 from dialogue import CHAT_CASES, QUESTIONS, evaluate, next_pick, verified_short_answer
 from speech import DEFAULT_MODEL, DEFAULT_THREADS, MAX_THREADS, load_model, phrase_flags, transcribe, transcribe_chat
 
@@ -95,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == '/api/config':
             return self.send_json(200, {'mode': 'mock' if self.server.mock else 'voice'})
-        page = {'/': 'index.html', '/shop': 'shop.html', '/practice': 'practice.html', '/colors': 'practice.html', '/revisit': 'practice.html', '/toyshop': 'practice.html', '/putaway': 'practice.html', '/birthday': 'practice.html', '/picnic': 'index.html'}.get(url.path, url.path.lstrip('/'))
+        page = {'/': 'index.html', '/shop': 'shop.html', '/practice': 'practice.html', '/colors': 'practice.html', '/revisit': 'practice.html', '/toyshop': 'practice.html', '/putaway': 'practice.html', '/birthday': 'practice.html', '/freechat': 'freechat.html', '/picnic': 'index.html'}.get(url.path, url.path.lstrip('/'))
         path = (WEB / page).resolve()
         if not path.is_relative_to(WEB) or path.suffix not in FILE_TYPES or not path.is_file():
             return self.send_json(404, {'error': 'not found'})
@@ -107,6 +108,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(403, {'error': 'same-origin requests only'})
         if self.path == '/api/next-question':
             return self.choose_question()
+        if self.path == '/api/free-turn':
+            return self.free_turn()
         if self.path not in ('/api/turn', '/api/chat-turn'):
             return self.send_json(404, {'error': 'not found'})
         conversation = self.path == '/api/chat-turn'
@@ -163,6 +166,84 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             self.server.slot.release()
 
+    def free_turn(self):
+        """One bounded free-conversation turn: hear, gate, answer, speak."""
+        size = self.headers.get('Content-Length', '0')
+        if not size.isascii() or not size.isdecimal() or int(size) > 6 * 1024 * 1024:
+            return self.send_json(400, {'error': 'bad body'})
+        data = self.rfile.read(int(size))
+        session = self.headers.get('X-Session') or 'one'
+        chat = self.server.free_chats.setdefault(session, freechat.Chat())
+        if self.server.mock:
+            try:
+                child = json.loads(data).get('text', '')
+            except ValueError:
+                return self.send_json(400, {'error': 'mock turns send JSON text'})
+            if not isinstance(child, str) or len(child) > 300:
+                return self.send_json(400, {'error': 'bad text'})
+        else:
+            if self.headers.get('Content-Type') != 'application/octet-stream':
+                return self.send_json(415, {'error': 'expected raw PCM'})
+            if not 6400 <= len(data) <= MAX_SAMPLES * 2 or len(data) % 2:
+                return self.send_json(400, {'error': 'invalid clip length'})
+            if not self.server.slot.acquire(blocking=False):
+                return self.send_json(503, {'error': 'speech busy'})
+            try:
+                import numpy as np
+                pcm = np.frombuffer(data, dtype='<i2').astype('float32') / 32768.0
+                if math.sqrt(float(np.mean(pcm * pcm))) < 0.001:
+                    return self.send_json(200, {'text': '', 'gate': 'unclear', 'audio': None,
+                                                'question': '', 'spoken': freechat.OPENERS['day']})
+                child = transcribe(self.server.whisper, pcm).text
+            except Exception:
+                return self.send_json(503, {'error': 'voice service unavailable'})
+            finally:
+                self.server.slot.release()
+
+        decision, reason = freechat.input_gate(child)
+        if decision == 'deflect':
+            turn = freechat.deflect(chat, reason)
+        elif decision == 'unclear':
+            turn = freechat.Turn(pipkin=freechat.OPENERS['day'], gate='unclear', question='')
+        else:
+            topic = freechat.topic_of(child)
+            question = freechat.next_question(chat, topic)
+            turn = None
+            if self.server.free_model:
+                try:
+                    reply = freechat.model_reply(chat, child, question['text'], self.server.free_model)
+                    text, verdict = freechat.output_gate(reply, question['text'])
+                    if verdict == 'ok':
+                        chat.asked.append(question['id'])
+                        turn = freechat.Turn(pipkin=text, gate='model', question=question['id'])
+                except Exception:
+                    turn = None
+            if turn is None:
+                turn = freechat.fallback_reply(chat, child, topic)
+        turn.child = child
+        chat.turns.append(turn)
+
+        if self.server.turn_log:
+            print(f"[turn {len(chat.turns)}] child: {child!r} | gate: {turn.gate} | "
+                  f"question: {turn.question or '-'} | pipkin: {turn.pipkin!r}", flush=True)
+
+        audio = None
+        if self.server.kokoro:
+            try:
+                samples, rate = self.server.kokoro.create(turn.pipkin, voice='af_heart', speed=0.94, lang='en-us')
+                import io
+                import wave
+                buffer = io.BytesIO()
+                with wave.open(buffer, 'wb') as out:
+                    out.setparams((1, 2, rate, 0, 'NONE', 'not compressed'))
+                    out.writeframes((samples.clip(-1.0, 1.0) * 32767).astype('<i2').tobytes())
+                import base64
+                audio = base64.b64encode(buffer.getvalue()).decode()
+            except Exception:
+                audio = None
+        self.send_json(200, {'text': turn.pipkin, 'gate': turn.gate, 'question': turn.question,
+                             'heard': child, 'audio': audio})
+
     def choose_question(self):
         if self.headers.get('Content-Type') != 'application/json' or self.headers.get('Transfer-Encoding'):
             return self.send_json(415, {'error': 'expected JSON'})
@@ -194,6 +275,10 @@ def main():
     parser.add_argument('--stt-window', choices=('full', 'auto'), default='auto', help='auto tries a shorter encoder window first and falls back to the standard one; full always uses the standard window.')
     parser.add_argument('--stt-threads', type=int, default=DEFAULT_THREADS, metavar='N', help=f'CPU threads for both local voice activities (1–{MAX_THREADS}; default {DEFAULT_THREADS}).')
     parser.add_argument('--ollama-model', help='Installed LOCAL model tag, exact name from ollama list. Skip for deterministic retry clips.')
+    parser.add_argument('--free-model', help='Installed LOCAL Ollama tag used for free conversation. Without it Pipkin answers from the authored ladder.')
+    parser.add_argument('--turn-log', action='store_true', help='Print each free-conversation turn in this terminal. Nothing is written to disk.')
+    parser.add_argument('--kokoro-model', type=Path, help='Kokoro ONNX model for speaking free-conversation replies.')
+    parser.add_argument('--kokoro-voices', type=Path, help='Kokoro voices file.')
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--cert', type=Path)
@@ -209,12 +294,18 @@ def main():
         parser.error('Bind only to loopback or an explicit private IPv4 address, never all interfaces')
     if bool(args.cert) != bool(args.key) or (not address.is_loopback and not args.cert):
         parser.error('Provide both --cert and --key; private LAN access requires device-trusted TLS.')
+    if bool(args.kokoro_model) != bool(args.kokoro_voices):
+        parser.error('Provide both --kokoro-model and --kokoro-voices, or neither.')
+    if args.free_model and ('cloud' in args.free_model.lower() or '/' in args.free_model):
+        parser.error('Use the exact tag of an installed local Ollama model for free conversation.')
     if args.ollama_model and ('cloud' in args.ollama_model.lower() or '/' in args.ollama_model):
         parser.error('Use the exact tag of an installed local Ollama model, not a cloud tag.')
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.slot = threading.Lock()
     server.short_turns = args.stt_window == 'auto'
     server.mock, server.tls, server.ollama_model = args.mock, bool(args.cert), args.ollama_model
+    server.free_chats, server.turn_log, server.free_model = {}, args.turn_log, args.free_model
+    server.kokoro = None
     port = server.server_port
     server.hosts = {f'{args.host}:{port}'}
     if address.is_loopback:
@@ -232,6 +323,9 @@ def main():
         transcribe(server.whisper, silence)
         if server.short_turns:
             transcribe_chat(server.whisper, silence, lambda result, short: ('warm', None), fast=True)
+    if args.kokoro_model:
+        from kokoro_onnx import Kokoro
+        server.kokoro = Kokoro(str(args.kokoro_model), str(args.kokoro_voices))
     print(f"{'Mock' if args.mock else 'Voice'} mode: {'https' if args.cert else 'http'}://{args.host}:{port}", flush=True)
     try:
         server.serve_forever()

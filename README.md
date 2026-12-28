@@ -46,6 +46,21 @@ python3 server.py --mock
 
 Open the same URL. The development menu lets you simulate a recognized answer, a shorter phrase, a different known answer, silence, or a lost voice service. In the first question the small mock-option menu chooses `cat` or `dog`. The shop has its own demo menu. Nothing is recorded and the summary labels mock runs.
 
+### Free conversation with Pipkin (local only)
+
+A bounded free conversation sits next to the lessons. The child talks about their day, Pipkin answers in one short sentence and asks one guiding question. It runs only on your own machine: the local recognizer hears, a local model answers, and the same Kokoro voice speaks. Nothing is uploaded and nothing is saved.
+
+Start it with the local model and the voice:
+
+```sh
+source .venv/bin/activate
+python server.py --free-model '<exact tag from ollama list>' --kokoro-model models/kokoro.onnx --kokoro-voices models/voices.bin --turn-log
+```
+
+Then open `/freechat`, or the card on the home screen. Without `--free-model` Pipkin answers from the authored ladder of eight questions, which is what the tests use. Without the Kokoro paths the reply appears as text but is not spoken. `--turn-log` prints each turn in the terminal: what the child said, which gate fired, the question chosen. It is written to the screen only, never to disk.
+
+How the bounding works: an input gate deflects unkind, scary, adult, personal and out-of-frame turns before any model is called; an output gate rejects a reply that is too long, unkind, or does not end with the approved question; two authored deflection lines name the boundary and hand back a question the child can answer. `python tests/free_gate.py` checks 23 out-of-frame turns, 15 ordinary ones, five bad model replies and a thirty turn run through the ladder. `node tests/freechat.cjs` drives the page in mock mode.
+
 ### What is published and what stays local
 
 The tap-a-picture lessons are published as a static site from `docs/` by GitHub Pages: no microphone, no recognizer, no conversation, and nothing is stored. Build it with `python scripts/build_site.py` and check it with `node tests/site.cjs`. The conversation with Pipkin, the recognizer and the voice run only on your own machine; do not publish those, because child audio would have to leave the computer.
