@@ -1,0 +1,34 @@
+{
+  "id": "cafe",
+  "title": "cafeTitle",
+  "goal": "cafeGoal",
+  "beats": [
+    {
+      "id": "request",
+      "line": "cafe-welcome",
+      "text": "Welcome to the animal cafe! What would you like?",
+      "repair": "cafe-repair-request",
+      "repairText": "You can say: can I have some water, please.",
+      "accept": ["request"]
+    },
+    {
+      "id": "clarify",
+      "line": "cafe-clarify",
+      "text": "A bottle or a cup?",
+      "repair": "cafe-repair-clarify",
+      "repairText": "A bottle or a cup? Say: a bottle, please.",
+      "accept": ["clarify"]
+    },
+    {
+      "id": "extra",
+      "line": "cafe-extra",
+      "text": "Here you are! Do you want a sandwich too?",
+      "repair": "cafe-repair-extra",
+      "repairText": "Do you want a sandwich? Yes or no.",
+      "accept": ["yes", "no"]
+    }
+  ],
+  "closing": {"line": "cafe-thanks", "text": "Thank you! Enjoy your drink."},
+  "afterYes": {"line": "cafe-yes", "text": "Yummy! A sandwich for you."},
+  "afterNo": {"line": "cafe-no", "text": "No sandwich. That is fine!"}
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>פּוֹקֶט אַנְגְּלִית · בֵּית קָפֶה לַחַיּוֹת</title><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><script type="module" src="/cafe.js"></script></head>
+<body class="conversation">
+<header class="top"><div class="brand" data-i18n="brand">פּוֹקֶט אַנְגְּלִית</div><nav class="top-nav" data-i18n-label="nav"><a class="local" href="/">לַשִּׂיחָה</a><button type="button" class="local" id="langToggle" lang="en">English</button></nav></header>
+<main>
+  <div class="step-row"><span id="cafeTitle">בֵּית קָפֶה לַחַיּוֹת</span><span id="cafeStep" aria-live="polite"></span></div>
+  <section class="stage talk-stage" data-i18n-label="sceneArea">
+    <div class="stage-label" data-i18n="shortEnglish">אַנְגְּלִית בַּהַתְחָלָה</div>
+    <div class="caption chat-caption" id="cafeCaption"><span class="speaker">PIPKIN</span><span id="cafeCaptionText" dir="ltr"></span></div>
+  </section>
+  <section class="play-panel" data-i18n-label="controlsArea">
+    <div class="prosody"><h1 id="cafeHeading">בֵּית קָפֶה לַחַיּוֹת</h1><p id="cafeGoal" data-i18n="cafeGoal"></p></div>
+    <div id="cafeNotice" role="status"></div>
+    <div class="actions"><button id="cafeMain" type="button" class="primary">מַתְחִילִים</button><button id="cafeReplay" type="button" class="secondary" hidden data-i18n="hear">לִשְׁמֹעַ</button></div>
+    <div id="cafeTyped" hidden><input id="cafeText" type="text" lang="en" dir="ltr" maxlength="80" placeholder="Can I have some water, please"><button id="cafeSend" type="button" class="secondary">שְׁלִיחָה</button></div>
+  </section>
+  <section id="cafeSummary" class="summary" hidden aria-labelledby="cafeEndTitle"><h2 id="cafeEndTitle" tabindex="-1">סִיַּמְנוּ</h2><div id="cafeResults"></div><p data-i18n="practiceCaveat"></p></section>
+</main><footer data-i18n="practicePrivacy"></footer>
+</body></html>

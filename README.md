@@ -46,6 +46,12 @@ python3 server.py --mock
 
 Open the same URL. The development menu lets you simulate a recognized answer, a shorter phrase, a different known answer, silence, or a lost voice service. In the first question the small mock-option menu chooses `cat` or `dog`. The shop has its own demo menu. Nothing is recorded and the summary labels mock runs.
 
+### The animal cafe (A01, local only)
+
+The first A1 scene: a four beat script rather than a question deck. Pipkin welcomes the child to the animal cafe, the child asks for a drink, says whether they want a bottle or a cup, and answers one offer of a sandwich. Pipkin's lines are prerecorded; the local matcher decides what the child meant and either moves to the next beat or asks again. The screen ends with a short summary for the adult: turns heard, whether the request was polite, which drink, which container, the answer to the offer, and how many retries.
+
+Open `/cafe` in voice mode, or the card on the home screen. `--turn-log` prints each scene turn in the terminal, and nothing is written to disk. `python tests/scene_matcher.py` checks the matcher on its own, and `node tests/cafe.cjs` plays the whole scene in mock mode.
+
 ### Free conversation with Pipkin (local only)
 
 A bounded free conversation sits next to the lessons. The child talks about their day, Pipkin answers in one short sentence and asks one guiding question. It runs only on your own machine: the local recognizer hears, a local model answers, and the same Kokoro voice speaks. Nothing is uploaded and nothing is saved.

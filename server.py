@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
 
 import freechat
+import scenes
 from dialogue import CHAT_CASES, QUESTIONS, evaluate, next_pick, verified_short_answer
 from speech import DEFAULT_MODEL, DEFAULT_THREADS, MAX_THREADS, load_model, phrase_flags, transcribe, transcribe_chat
 
@@ -96,7 +97,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == '/api/config':
             return self.send_json(200, {'mode': 'mock' if self.server.mock else 'voice'})
-        page = {'/': 'index.html', '/shop': 'shop.html', '/practice': 'practice.html', '/colors': 'practice.html', '/revisit': 'practice.html', '/toyshop': 'practice.html', '/putaway': 'practice.html', '/birthday': 'practice.html', '/zoo': 'practice.html', '/park': 'practice.html', '/freechat': 'freechat.html', '/picnic': 'index.html'}.get(url.path, url.path.lstrip('/'))
+        page = {'/': 'index.html', '/shop': 'shop.html', '/practice': 'practice.html', '/colors': 'practice.html', '/revisit': 'practice.html', '/toyshop': 'practice.html', '/putaway': 'practice.html', '/birthday': 'practice.html', '/zoo': 'practice.html', '/park': 'practice.html', '/cafe': 'cafe.html', '/freechat': 'freechat.html', '/picnic': 'index.html'}.get(url.path, url.path.lstrip('/'))
         path = (WEB / page).resolve()
         if not path.is_relative_to(WEB) or path.suffix not in FILE_TYPES or not path.is_file():
             return self.send_json(404, {'error': 'not found'})
@@ -110,6 +111,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.choose_question()
         if self.path == '/api/free-turn':
             return self.free_turn()
+        if self.path == '/api/scene-turn':
+            return self.scene_turn()
         if self.path not in ('/api/turn', '/api/chat-turn'):
             return self.send_json(404, {'error': 'not found'})
         conversation = self.path == '/api/chat-turn'
@@ -243,6 +246,46 @@ class Handler(BaseHTTPRequestHandler):
                 audio = None
         self.send_json(200, {'text': turn.pipkin, 'gate': turn.gate, 'question': turn.question,
                              'heard': child, 'audio': audio})
+
+    def scene_turn(self):
+        """One turn inside an authored scene: hear the child, decide what they meant."""
+        beat = self.headers.get('X-Beat', '')
+        if beat not in ('request', 'clarify', 'extra'):
+            return self.send_json(400, {'error': 'unknown beat'})
+        size = self.headers.get('Content-Length', '0')
+        if not size.isascii() or not size.isdecimal() or int(size) > 6 * 1024 * 1024:
+            return self.send_json(400, {'error': 'bad body'})
+        data = self.rfile.read(int(size))
+        if self.server.mock:
+            try:
+                child = json.loads(data).get('text', '')
+            except ValueError:
+                return self.send_json(400, {'error': 'mock turns send JSON text'})
+            if not isinstance(child, str) or len(child) > 200:
+                return self.send_json(400, {'error': 'bad text'})
+        else:
+            if self.headers.get('Content-Type') != 'application/octet-stream':
+                return self.send_json(415, {'error': 'expected raw PCM'})
+            if not 6400 <= len(data) <= MAX_SAMPLES * 2 or len(data) % 2:
+                return self.send_json(400, {'error': 'invalid clip length'})
+            if not self.server.slot.acquire(blocking=False):
+                return self.send_json(503, {'error': 'speech busy'})
+            try:
+                import numpy as np
+                pcm = np.frombuffer(data, dtype='<i2').astype('float32') / 32768.0
+                if math.sqrt(float(np.mean(pcm * pcm))) < 0.001:
+                    return self.send_json(200, scenes.read_turn('', beat))
+                child = transcribe(self.server.whisper, pcm).text
+            except Exception:
+                return self.send_json(503, {'error': 'voice service unavailable'})
+            finally:
+                self.server.slot.release()
+        result = scenes.read_turn(child, beat)
+        if self.server.turn_log:
+            print(f"[scene {beat}] child: {child!r} | intent: {result['intent']} "
+                  f"| item: {result['item'] or '-'} | container: {result['container'] or '-'} "
+                  f"| polite: {result['polite']}", flush=True)
+        return self.send_json(200, result)
 
     def choose_question(self):
         if self.headers.get('Content-Type') != 'application/json' or self.headers.get('Transfer-Encoding'):

@@ -1,0 +1,11 @@
+{
+  "cafe-welcome": "Welcome to the animal cafe! What would you like?",
+  "cafe-repair-request": "You can say: can I have some water, please.",
+  "cafe-clarify": "A bottle or a cup?",
+  "cafe-repair-clarify": "A bottle or a cup? Say: a bottle, please.",
+  "cafe-extra": "Here you are! Do you want a sandwich too?",
+  "cafe-repair-extra": "Do you want a sandwich? Yes or no.",
+  "cafe-yes": "Yummy! A sandwich for you.",
+  "cafe-no": "No sandwich. That is fine!",
+  "cafe-thanks": "Thank you! Enjoy your drink."
+}
