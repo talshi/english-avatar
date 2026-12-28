@@ -11,6 +11,7 @@ const lesson = {
   '/colors': { title:'colorLesson', heading:'colorHeading', audio:'colors', demos:[['red','ball'],['blue','ball']], modes:['kite','gift'] },
   '/revisit': { title:'revisitLesson', heading:'revisitHeading', audio:'revisit', demos:[], modes:['basket','rabbit','parcel'] },
   '/toyshop': { title:'toyshopLesson', heading:'toyshopHeading', audio:'toyshop', intro:'toyshopIntro', demos:[['blue-ball','toyshop'],['red-kite','toyshop']], modes:['toyshop'], combos:['blue-ball','red-ball','blue-kite','red-kite'] },
+  '/park': { title:'parkLesson', heading:'parkHeading', audio:'park', intro:'parkIntro', demos:[['blue-tree','park'],['red-water','park']], modes:['park'], scene:'park', combos:['blue-tree','blue-water','red-tree','red-water'] },
   '/zoo': { title:'zooLesson', heading:'zooHeading', audio:'zoo', intro:'zooIntro', demos:[['cat-jump','zoo'],['fish-swim','zoo']], modes:['zoo'], scene:'zoo', combos:['cat-jump','dog-run','fish-swim','duck-swim'] },
   '/birthday': { title:'birthdayLesson', heading:'birthdayHeading', audio:'birthday', intro:'birthdayIntro', demos:[['two-balloons','birthday'],['three-cakes','birthday']], modes:['birthday'], scene:'birthday', combos:['two-balloons','three-balloons','two-cakes','three-cakes'] },
   '/putaway': { title:'putawayLesson', heading:'putawayHeading', audio:'putaway', intro:'putawayIntro', demos:[['book-bag','putaway'],['pencil-desk','putaway']], modes:['putaway'], scene:'putaway', combos:['book-bag','book-desk','pencil-bag','pencil-desk'] },
@@ -150,7 +151,26 @@ function zooDrawing(word) {
   }[action];
   return `<svg viewBox="0 0 144 108" aria-hidden="true"><rect x="2" y="2" width="140" height="104" rx="14" fill="${ground}"/>${cue}${body}</svg>`;
 }
+// A new place with the same words: a park with a tree and a pond, so the child has
+// to use what was learned somewhere else instead of recognising the old picture.
+function parkDrawing(word) {
+  const [colour, place] = word.split('-');
+  const tone = { blue: '#3679c9', red: '#dc4f4e' }[colour];
+  const edge = { blue: '#285590', red: '#963939' }[colour];
+  const ball = (x, y) => `<circle cx="${x}" cy="${y}" r="13" fill="${tone}" stroke="${edge}" stroke-width="2.5"/>`
+    + `<path d="M${x - 12} ${y - 4}q12 8 23 6" stroke="#ffffff80" stroke-width="2.5" fill="none"/>`;
+  const tree = '<rect x="40" y="46" width="9" height="34" rx="3" fill="#9c7042"/>'
+    + '<circle cx="44" cy="38" r="19" fill="#6f9b62"/><circle cx="58" cy="44" r="14" fill="#7fac6f"/>'
+    + '<circle cx="32" cy="46" r="13" fill="#5f8b55"/>';
+  const pond = '<ellipse cx="104" cy="72" rx="26" ry="12" fill="#7fb6d6" stroke="#5d94b4" stroke-width="2.5"/>'
+    + '<path d="M88 72q8-5 16 0t14 0" fill="none" stroke="#eaf6fb" stroke-width="2"/>';
+  const resting = place === 'tree' ? ball(62, 84) : ball(104, 70);
+  const grass = '<path d="M8 92q64-8 128 0v8H8z" fill="#c9dcae"/>';
+  return `<svg viewBox="0 0 144 108" aria-hidden="true"><rect x="2" y="2" width="140" height="104" rx="14" fill="#eaf2f8"/>`
+    + `${grass}${tree}${pond}${resting}</svg>`;
+}
 function sceneDrawing(scene, word) {
+  if (scene === 'park') return parkDrawing(word);
   if (scene === 'zoo') return zooDrawing(word);
   if (scene === 'birthday') return birthdayDrawing(word);
   if (scene === 'putaway') return putawayDrawing(word);

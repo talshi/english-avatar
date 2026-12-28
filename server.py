@@ -96,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == '/api/config':
             return self.send_json(200, {'mode': 'mock' if self.server.mock else 'voice'})
-        page = {'/': 'index.html', '/shop': 'shop.html', '/practice': 'practice.html', '/colors': 'practice.html', '/revisit': 'practice.html', '/toyshop': 'practice.html', '/putaway': 'practice.html', '/birthday': 'practice.html', '/zoo': 'practice.html', '/freechat': 'freechat.html', '/picnic': 'index.html'}.get(url.path, url.path.lstrip('/'))
+        page = {'/': 'index.html', '/shop': 'shop.html', '/practice': 'practice.html', '/colors': 'practice.html', '/revisit': 'practice.html', '/toyshop': 'practice.html', '/putaway': 'practice.html', '/birthday': 'practice.html', '/zoo': 'practice.html', '/park': 'practice.html', '/freechat': 'freechat.html', '/picnic': 'index.html'}.get(url.path, url.path.lstrip('/'))
         path = (WEB / page).resolve()
         if not path.is_relative_to(WEB) or path.suffix not in FILE_TYPES or not path.is_file():
             return self.send_json(404, {'error': 'not found'})

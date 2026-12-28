@@ -19,6 +19,7 @@ LESSONS = [
     ('revisit', 'פִּיפְּקִין נִזְכָּר', 'שְׁלוֹשָׁה סִבּוּבִים קְצָרִים בְּסְבִיבָה אַחֶרֶת, בְּלִי הַדְגָּמָה.', 'water, apple, jump, run'),
     ('toyshop', 'חֲנוּת הַצַּעֲצוּעִים', 'צֶבַע וְצַעֲצוּעַ בְּיַחַד, אַרְבַּע אֶפְשָׁרוּיוֹת.', 'the blue ball, please'),
     ('putaway', 'מְסַדְּרִים אֶת הַכִּיתָּה', 'אֵיפֹה לָשִׂים כָּל דָּבָר: בַּתִּיק אוֹ עַל הַשֻּׁלְחָן.', 'put the book in the bag'),
+    ('park', 'בַּפַּארְק', 'אֵיפֹה הַכַּדּוּר: מִתַּחַת לָעֵץ אוֹ בַּמַּיִם.', 'the blue ball is under the tree'),
     ('zoo', 'בַּגַּן הַחַיּוֹת', 'מָה כָּל חַיָּה יְכוֹלָה לַעֲשׂוֹת: לִקְפֹּץ, לָרוּץ אוֹ לִשְׂחוֹת.', 'the fish can swim'),
     ('birthday', 'יוֹם הֻלֶּדֶת', 'כַּמָּה בַּלּוֹנִים אוֹ עוּגוֹת: שְׁתַּיִם אוֹ שָׁלוֹשׁ.', 'two balloons, please'),
 ]
@@ -26,9 +27,9 @@ LESSONS = [
 FILES = [
     'icon.svg', 'display.woff2', 'hebrew.woff2', 'shop.svg', 'talk-room.svg', 'style.css',
     'art.js', 'locale.js', 'narrator.js', 'practice.js',
-    'practice.json', 'colors.json', 'revisit.json', 'toyshop.json', 'putaway.json', 'birthday.json', 'zoo.json',
+    'practice.json', 'colors.json', 'revisit.json', 'toyshop.json', 'putaway.json', 'birthday.json', 'zoo.json', 'park.json',
 ]
-AUDIO = ['colors', 'revisit', 'toyshop', 'putaway', 'birthday', 'zoo']
+AUDIO = ['colors', 'revisit', 'toyshop', 'putaway', 'birthday', 'zoo', 'park']
 
 INDEX = """<!doctype html>
 <html lang="he" dir="rtl">
