@@ -11,6 +11,7 @@ const lesson = {
   '/colors': { title:'colorLesson', heading:'colorHeading', audio:'colors', demos:[['red','ball'],['blue','ball']], modes:['kite','gift'] },
   '/revisit': { title:'revisitLesson', heading:'revisitHeading', audio:'revisit', demos:[], modes:['basket','rabbit','parcel'] },
   '/toyshop': { title:'toyshopLesson', heading:'toyshopHeading', audio:'toyshop', intro:'toyshopIntro', demos:[['blue-ball','toyshop'],['red-kite','toyshop']], modes:['toyshop'], combos:['blue-ball','red-ball','blue-kite','red-kite'] },
+  '/zoo': { title:'zooLesson', heading:'zooHeading', audio:'zoo', intro:'zooIntro', demos:[['cat-jump','zoo'],['fish-swim','zoo']], modes:['zoo'], scene:'zoo', combos:['cat-jump','dog-run','fish-swim','duck-swim'] },
   '/birthday': { title:'birthdayLesson', heading:'birthdayHeading', audio:'birthday', intro:'birthdayIntro', demos:[['two-balloons','birthday'],['three-cakes','birthday']], modes:['birthday'], scene:'birthday', combos:['two-balloons','three-balloons','two-cakes','three-cakes'] },
   '/putaway': { title:'putawayLesson', heading:'putawayHeading', audio:'putaway', intro:'putawayIntro', demos:[['book-bag','putaway'],['pencil-desk','putaway']], modes:['putaway'], scene:'putaway', combos:['book-bag','book-desk','pencil-bag','pencil-desk'] },
 }[path] || { title:'practiceLink', heading:'practiceHeading', audio:'practice', demos:[['jump','dog'],['run','dog']], modes:['cat','rabbit'] };
@@ -112,7 +113,45 @@ function birthdayDrawing(word) {
   }
   return `<svg viewBox="0 0 144 108" aria-hidden="true"><rect x="2" y="2" width="140" height="104" rx="14" fill="${ground}"/>${art}</svg>`;
 }
+// Animals and what they can do: the animal carries the meaning, the action shows it.
+function zooDrawing(word) {
+  const [animal, action] = word.split('-');
+  const ground = action === 'swim' ? '#dceaf2' : '#eef1e2';
+  const body = {
+    cat: '<ellipse cx="70" cy="58" rx="26" ry="20" fill="#e0a15e" stroke="#a9743f" stroke-width="3"/>'
+      + '<circle cx="70" cy="40" r="17" fill="#e0a15e" stroke="#a9743f" stroke-width="3"/>'
+      + '<path d="M58 27l-3-11 10 6m7 5 3-11-10 6" fill="#e0a15e" stroke="#a9743f" stroke-width="3"/>'
+      + '<circle cx="64" cy="39" r="2.4" fill="#3b2a1e"/><circle cx="76" cy="39" r="2.4" fill="#3b2a1e"/>'
+      + '<path d="M70 44l-3 3h6z" fill="#3b2a1e"/><path d="M52 42l-10-3m10 8-11 2m28-7 10-3m-10 8 11 2" stroke="#a9743f" stroke-width="2"/>'
+      + '<path d="M92 62q14-6 8-20" fill="none" stroke="#a9743f" stroke-width="5" stroke-linecap="round"/>',
+    dog: '<ellipse cx="70" cy="58" rx="27" ry="19" fill="#c48651" stroke="#8a5c36" stroke-width="3"/>'
+      + '<circle cx="70" cy="40" r="17" fill="#c48651" stroke="#8a5c36" stroke-width="3"/>'
+      + '<path d="M55 30q-8 4-4 16 6 4 9-2z" fill="#a9713f" stroke="#8a5c36" stroke-width="2.5"/>'
+      + '<path d="M85 30q8 4 4 16-6 4-9-2z" fill="#a9713f" stroke="#8a5c36" stroke-width="2.5"/>'
+      + '<circle cx="64" cy="39" r="2.4" fill="#3b2a1e"/><circle cx="76" cy="39" r="2.4" fill="#3b2a1e"/>'
+      + '<ellipse cx="70" cy="47" rx="5" ry="4" fill="#3b2a1e"/>'
+      + '<path d="M92 62q13-8 6-18" fill="none" stroke="#8a5c36" stroke-width="5" stroke-linecap="round"/>',
+    fish: '<ellipse cx="68" cy="56" rx="26" ry="16" fill="#5aa6d8" stroke="#2f6f9c" stroke-width="3"/>'
+      + '<path d="M94 56l18-12v24z" fill="#5aa6d8" stroke="#2f6f9c" stroke-width="3"/>'
+      + '<circle cx="58" cy="51" r="2.6" fill="#123244"/>'
+      + '<path d="M66 44q8-9 14 0" fill="none" stroke="#2f6f9c" stroke-width="3"/>',
+    duck: '<ellipse cx="70" cy="58" rx="24" ry="16" fill="#f0dfa8" stroke="#b99a4e" stroke-width="3"/>'
+      + '<circle cx="56" cy="40" r="12" fill="#f0dfa8" stroke="#b99a4e" stroke-width="3"/>'
+      + '<path d="M44 40l-11 4 11 5z" fill="#e2a53c" stroke="#b07f24" stroke-width="2"/>'
+      + '<circle cx="53" cy="37" r="2.2" fill="#3b2a1e"/>'
+      + '<path d="M78 50q10-8 4-18" fill="none" stroke="#b99a4e" stroke-width="4" stroke-linecap="round"/>',
+  }[animal];
+  const cue = {
+    jump: '<path d="M44 30q26-22 56 0" fill="none" stroke="#5b8f6a" stroke-width="3" stroke-dasharray="5 6"/>'
+      + '<path d="M96 26l6 6-8 3z" fill="#5b8f6a"/>',
+    run: '<path d="M26 46h16m-22 10h18m-14 10h14" stroke="#8fa07c" stroke-width="3" stroke-linecap="round"/>',
+    swim: '<path d="M22 84q10-7 20 0t20 0 20 0 20 0" fill="none" stroke="#6fa6c4" stroke-width="3"/>'
+      + '<path d="M30 94q10-7 20 0t20 0 20 0" fill="none" stroke="#6fa6c4" stroke-width="2.5" opacity=".7"/>',
+  }[action];
+  return `<svg viewBox="0 0 144 108" aria-hidden="true"><rect x="2" y="2" width="140" height="104" rx="14" fill="${ground}"/>${cue}${body}</svg>`;
+}
 function sceneDrawing(scene, word) {
+  if (scene === 'zoo') return zooDrawing(word);
   if (scene === 'birthday') return birthdayDrawing(word);
   if (scene === 'putaway') return putawayDrawing(word);
   if (scene === 'toyshop') { const [colour, object] = word.split('-'); return itemDrawing(object, colour); }

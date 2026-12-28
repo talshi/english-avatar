@@ -42,12 +42,12 @@ async function main() {
     assert.deepEqual(links, [
       'practice.html?lesson=colors', 'practice.html?lesson=revisit',
       'practice.html?lesson=toyshop', 'practice.html?lesson=putaway',
-      'practice.html?lesson=birthday',
+      'practice.html?lesson=zoo', 'practice.html?lesson=birthday',
     ]);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
     await page.screenshot({ path: `${out}/site-index-mobile.png`, fullPage: true });
 
-    for (const [key, titleKey] of [['colors', 'colorLesson'], ['revisit', 'revisitLesson'], ['toyshop', 'toyshopLesson'], ['putaway', 'putawayLesson'], ['birthday', 'birthdayLesson']]) {
+    for (const [key, titleKey] of [['colors', 'colorLesson'], ['revisit', 'revisitLesson'], ['toyshop', 'toyshopLesson'], ['putaway', 'putawayLesson'], ['birthday', 'birthdayLesson'], ['zoo', 'zooLesson']]) {
       await page.goto(`${base}/practice.html?lesson=${key}`);
       await page.locator('#practiceMain:enabled').waitFor({ timeout: 15000 });
       assert.equal(await page.locator('#practiceTitle').innerText(), titleOf(titleKey));

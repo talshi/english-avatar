@@ -19,15 +19,16 @@ LESSONS = [
     ('revisit', 'פִּיפְּקִין נִזְכָּר', 'שְׁלוֹשָׁה סִבּוּבִים קְצָרִים בְּסְבִיבָה אַחֶרֶת, בְּלִי הַדְגָּמָה.', 'water, apple, jump, run'),
     ('toyshop', 'חֲנוּת הַצַּעֲצוּעִים', 'צֶבַע וְצַעֲצוּעַ בְּיַחַד, אַרְבַּע אֶפְשָׁרוּיוֹת.', 'the blue ball, please'),
     ('putaway', 'מְסַדְּרִים אֶת הַכִּיתָּה', 'אֵיפֹה לָשִׂים כָּל דָּבָר: בַּתִּיק אוֹ עַל הַשֻּׁלְחָן.', 'put the book in the bag'),
+    ('zoo', 'בַּגַּן הַחַיּוֹת', 'מָה כָּל חַיָּה יְכוֹלָה לַעֲשׂוֹת: לִקְפֹּץ, לָרוּץ אוֹ לִשְׂחוֹת.', 'the fish can swim'),
     ('birthday', 'יוֹם הֻלֶּדֶת', 'כַּמָּה בַּלּוֹנִים אוֹ עוּגוֹת: שְׁתַּיִם אוֹ שָׁלוֹשׁ.', 'two balloons, please'),
 ]
 
 FILES = [
     'icon.svg', 'display.woff2', 'hebrew.woff2', 'shop.svg', 'talk-room.svg', 'style.css',
     'art.js', 'locale.js', 'narrator.js', 'practice.js',
-    'practice.json', 'colors.json', 'revisit.json', 'toyshop.json', 'putaway.json', 'birthday.json',
+    'practice.json', 'colors.json', 'revisit.json', 'toyshop.json', 'putaway.json', 'birthday.json', 'zoo.json',
 ]
-AUDIO = ['colors', 'revisit', 'toyshop', 'putaway', 'birthday']
+AUDIO = ['colors', 'revisit', 'toyshop', 'putaway', 'birthday', 'zoo']
 
 INDEX = """<!doctype html>
 <html lang="he" dir="rtl">
