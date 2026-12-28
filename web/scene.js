@@ -28,6 +28,8 @@ function render() {
   $('sceneCaption').hidden = !view.caption;
   $('sceneStep').textContent = view.scene ? `${Math.min(view.beat + 1, view.scene.beats.length)} / ${view.scene.beats.length}` : '';
   $('sceneHeading').textContent = tr(view.scene.title);
+  $('sceneGoal').textContent = view.scene ? tr(view.scene.goal) : '';
+  $('sceneTitle').textContent = view.scene ? tr(view.scene.title) : '';
   $('sceneNotice').textContent = view.notice ? tr(view.notice) : '';
   const main = $('sceneMain');
   main.textContent = tr(view.phase === 'intro' ? 'start' : view.phase === 'listening' ? 'doneSpeaking' : view.phase === 'end' ? 'playAgain' : 'talkButton');
