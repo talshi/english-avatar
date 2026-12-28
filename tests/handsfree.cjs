@@ -124,9 +124,14 @@ async function main() {
     await page.reload(); assert.equal(await mode.inputValue(),'handsfree'); assert.deepEqual(await tracks(),[]);
     if (!voice) {
       await page.evaluate(()=>{window.deny=true;}); await primary.click(); await state('ready');
-      // the microphone attempt fails here, and the spoken-only opening turns are skipped
-      await primary.click();
-      // P05 opens with spoken-only turns; with no microphone they are skipped for the child.
+      // P05 opens with two spoken-only turns. Without a microphone each attempt lands in
+      // support mode and moves on, so click through until a question with pictures appears.
+      for (let i = 0; i < 4; ++i) {
+        if (await page.evaluate(() => document.querySelectorAll('#choices button').length > 0)) break;
+        if (await page.evaluate(() => !document.getElementById('skip').disabled)) await page.locator('#skip').click();
+        else await primary.click();
+        await state('ready');
+      }
       await page.waitForFunction(() => document.querySelectorAll('#choices button').length > 0, null, { timeout: 25000 });
       await state('ready');
       assert.equal(await page.locator('#choices').isVisible(),true);

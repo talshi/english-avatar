@@ -213,10 +213,13 @@ async function loadQuestion(pending) {
   const next = await pending;
   if (!next) { await endChat(); return; }
   view.question = next.question; view.variant = next.variant; view.fixed = false;
-  view.attempt = 0; view.helped = false; view.support = picnic && view.question.kind === 'preference';
+  view.attempt = 0; view.helped = false;
+  // Once the microphone has failed, keep the picture choices available for the rest
+  // of the chat instead of dropping back to voice-only questions.
+  view.support = Boolean(view.noMic) || (picnic && view.question.kind === 'preference');
   view.report.topics.add(next.question.topic);
   markAsked(view.deck, next.question);
-  if (view.question.noChoices) { $('choices').replaceChildren(); show('choices', false); } else buildChoices();
+  if (view.question.noChoices) { $('choices').replaceChildren(); show('choices', false); } else { buildChoices(); show('choices', true); }
   narrator.clip(plannedPrompt());
   await askQuestion();
 }
@@ -227,7 +230,7 @@ async function loadFixed(id) {
   view.question = question; view.variant = 0; view.fixed = true;
   view.attempt = 0; view.helped = false; view.support = false;
   view.report.topics.add(question.topic);
-  if (question.noChoices) { $('choices').replaceChildren(); show('choices', false); } else buildChoices();
+  if (question.noChoices) { $('choices').replaceChildren(); show('choices', false); } else { buildChoices(); show('choices', true); }
   narrator.clip(plannedPrompt());
   // Without a working microphone these turns cannot be answered, so do not stop on them.
   if (view.support && question.noChoices) { await conclude('skip'); return; }
@@ -252,7 +255,11 @@ async function startChat() {
   if (opened) {
     await opened;
     if (isReady() && view.hands?.active) { armHandsFree(); applyView(); }
-    else if (isReady() && view.handsError) { view.support = true; enter('ready', 'noMic'); }
+    else if (isReady() && view.handsError) {
+      view.support = true; view.noMic = true; enter('ready', 'noMic');
+      // A turn that can only be spoken cannot be answered without a microphone.
+      if (view.question?.noChoices) await conclude('skip');
+    }
   }
 }
 async function conclude(result, option = null, release = null) {
@@ -299,7 +306,7 @@ async function choose(option) {
 }
 async function handleAnswer(outcome, option, release) {
   if (!validOutcomes.has(outcome) || outcome === 'unavailable') {
-    view.support = true;
+    view.support = true; view.noMic = true;
     enter('ready', 'noMic');
     return;
   }
@@ -336,7 +343,7 @@ async function beginMic() {
     view.mic ??= new Mic(context);
     await view.mic.start(() => sendTurn(), () => enter('listening', 'recording'));
   } catch {
-    view.support = true;
+    view.support = true; view.noMic = true;
     // The greeting and the name can only be spoken. Without a microphone, move on
     // to a question the child can answer by tapping instead of leaving them stuck.
     if (view.fixed) { await conclude('skip'); return; }
