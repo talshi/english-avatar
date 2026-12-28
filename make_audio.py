@@ -56,7 +56,7 @@ def main():
         from kokoro_onnx import Kokoro
         tts = Kokoro(str(args.kokoro_model), str(args.kokoro_voices))
         if not args.conversation_only:
-            for lesson in ('practice', 'colors', 'revisit', 'toyshop', 'putaway', 'birthday', 'zoo', 'park', 'cafe', 'weather'):
+            for lesson in ('practice', 'colors', 'revisit', 'toyshop', 'putaway', 'birthday', 'zoo', 'park', 'cafe', 'weather', 'map'):
                 practice = json.loads((ROOT / 'web' / f'{lesson}.json').read_text(encoding='utf-8'))
                 practice_path = AUDIO / lesson
                 practice_path.mkdir(exist_ok=True)

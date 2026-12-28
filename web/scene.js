@@ -41,6 +41,31 @@ function render() {
   document.body.dataset.state = view.phase;
   document.body.dataset.scene = SCENE;
   document.body.dataset.beat = beat ? beat.id : '';
+  renderMap();
+}
+
+/* A scene may carry a small map. Tapping a place counts as saying its name. */
+function renderMap() {
+  const box = $('sceneMap');
+  const map = view.scene?.map;
+  if (!map) { box.hidden = true; return; }
+  box.hidden = view.phase === 'intro' || view.phase === 'end';
+  if (box.dataset.built === '1') return;
+  box.dataset.built = '1';
+  box.replaceChildren();
+  const road = document.createElement('div'); road.className = 'map-road'; box.append(road);
+  for (const place of map.places) {
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'map-place';
+    button.dataset.place = place.id;
+    button.style.left = `${place.x}%`; button.style.top = `${place.y}%`;
+    button.textContent = tr(place.label);
+    button.addEventListener('click', () => {
+      if (view.busy || view.phase !== 'ready') return;
+      send(JSON.stringify({ text: place.id, tap: place.id }), { 'Content-Type': 'application/json' });
+    });
+    box.append(button);
+  }
 }
 
 async function say(clip, text) {
@@ -82,7 +107,8 @@ async function handle(data) {
   view.result.heard += 1;
   if (data.polite) view.result.polite = true;
   // First thing the child names is the request; a later pick is the choice.
-  if (data.item && data.intent !== 'choose') view.result.drink = data.item;
+  if (data.item && data.intent !== 'choose' && !view.result.drink) view.result.drink = data.item;
+  else if (data.item && data.intent !== 'ask' && !view.result.container) view.result.container = data.item;
   if (data.container) view.result.container = data.container;
   else if (data.intent === 'choose') view.result.container = data.item;
   if (data.intent === 'yes' || data.intent === 'no') view.result.extra = data.intent;

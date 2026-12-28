@@ -1,0 +1,9 @@
+{
+  "map-ask": "We are going to the picnic! Ask me where the bus stop is.",
+  "map-repair-ask": "Ask me like this: where is the bus stop?",
+  "map-place": "The bus stop is near the market. Show me the market on the map!",
+  "map-repair-place": "Look for the market. Say: it is near the market.",
+  "map-second": "The station is opposite the town. Ask me where the station is.",
+  "map-repair-second": "Ask me like this: where is the station?",
+  "map-thanks": "Yes! Near the market and opposite the town. Off to the picnic!"
+}
