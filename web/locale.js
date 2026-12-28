@@ -18,6 +18,7 @@ const dictionary = {
   revisitIntro: ['מַקְשִׁיבִים וּבוֹחֲרִים. אֶפְשָׁר לִשְׁמֹעַ שׁוּב.', 'Listen and choose. You can hear it again.'],
   toyshopLesson: ['חֲנוּת הַצַּעֲצוּעִים', 'The toy shop'], toyshopHeading: ['אֵיזֶה צַעֲצוּעַ?', 'Which toy?'],
   toyshopIntro: ['פִּיפְּקִין מְבַקֵּשׁ צֶבַע וְצַעֲצוּעַ. מַקְשִׁיבִים וְלוֹחֲצִים.', 'Pipkin asks for a colour and a toy. Listen, then tap.'],
+  acheTitle: ['פִּיפְּקִין לֹא מַרְגִּישׁ טוֹב', 'Pipkin is not feeling well'], acheGoal: ['שׁוֹאֲלִים מַה קָּרָה, אוֹמְרִים מַה כּוֹאֵב, וְעוֹנִים לְשְׁאֵלָה אַחַת. בְּלִי עֵצוֹת רְפוּאִיּוֹת.', 'Ask what is wrong, say what hurts, and answer one question. No medical advice.'],
   mapTitle: ['מַגִּיעִים לַפִּיקְנִיק', 'Getting to the picnic'], mapGoal: ['שׁוֹאֲלִים אֵיפֹה מָקוֹם מֻכָּר, מְבִינִים תְּשׁוּבַת מִקּוּם וּמַצְבִּיעִים עַל הַיַּעַד בַּמַּפָּה.', 'Ask where a place is, understand the answer, and point at it on the map.'],
   weatherTitle: ['מֶזֶג הָאֲוִיר', 'The weather'], weatherGoal: ['שׁוֹאֲלִים עַל מֶזֶג הָאֲוִיר וּבוֹחֲרִים בֶּגֶד מַתְאִים.', 'Ask about the weather and pick something to wear.'],
   cafeTitle: ['בֵּית קָפֶה לַחַיּוֹת', 'The animal cafe'], cafeGoal: ['מְבַקְּשִׁים שְׁתִיָּה, מְבַהֲרִים אֵיזוֹ כּוֹס, וְעוֹנִים לְהַצָּעָה.', 'Ask for a drink, say which cup, and answer one offer.'],

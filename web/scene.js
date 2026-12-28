@@ -132,11 +132,11 @@ function finish() {
   const rows = [
     ['תורות שנשמעו', String(view.result.heard)],
     ['פנייה מנומסת', view.result.polite ? 'כן' : 'לא'],
-    ['מה נאמר', view.result.drink || '-'],
-    ['מה נבחר', view.result.container || '-'],
   ];
+  if (view.result.drink) rows.push(['מה נאמר', view.result.drink]);
+  if (view.result.container) rows.push(['מה נבחר', view.result.container]);
   if (view.scene.afterYes || view.scene.afterNo) {
-    rows.push(['ההצעה הנוספת', view.result.extra === 'yes' ? 'כן' : view.result.extra === 'no' ? 'לא' : '-']);
+    rows.push(['התשובה', view.result.extra === 'yes' ? 'כן' : view.result.extra === 'no' ? 'לא' : '-']);
   }
   rows.push(['ניסיונות חוזרים', String(view.attempts)]);
   const box = $('sceneResults');

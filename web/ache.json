@@ -1,0 +1,11 @@
+{
+  "ache-ask": "Oh dear, I am not feeling well today. Ask me what the matter is!",
+  "ache-repair-ask": "Ask me like this: what is the matter?",
+  "ache-symptom": "I have a headache. Can you tell me? I have a headache.",
+  "ache-repair-symptom": "Say it with me: I have a headache.",
+  "ache-advice": "Should I go to the doctor?",
+  "ache-repair-advice": "You can say yes or no.",
+  "ache-after-yes": "Yes, let us go to the doctor together.",
+  "ache-after-no": "A doctor is a good idea. Let us tell a grown-up.",
+  "ache-thanks": "Thank you for asking. You are a good friend."
+}
