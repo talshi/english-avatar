@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 445" fill="none">
+<defs>
+  <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#2b4a3f"/><stop offset="1" stop-color="#1a3b34"/></linearGradient>
+  <pattern id="dots" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="#ADC49C" opacity=".15"/></pattern>
+  <linearGradient id="lamp" x2="0" y2="1"><stop stop-color="#ffe6b8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe6b8" stop-opacity="0"/></linearGradient>
+</defs>
+<path fill="url(#wall)" d="M0 0h940v445H0z"/>
+<path fill="url(#dots)" d="M0 0h940v351H0z"/>
+<!-- floor and skirting, the same line as the other rooms so the character stands in place -->
+<path d="M0 342h940v103H0z" fill="#DFC29A"/>
+<path d="M0 330h940v13H0z" fill="#557761"/>
+<path d="M0 362h940M0 386h940M0 417h940M173 343v19m77 0v24m-93 0v31m115 0v37" stroke="#c9a878" stroke-width="2" opacity=".7"/>
+<!-- window on the left -->
+<g>
+  <rect x="52" y="88" width="188" height="196" rx="94" fill="#f6dfa8" opacity=".9"/>
+  <rect x="52" y="88" width="188" height="196" rx="94" stroke="#7d5f45" stroke-width="9" fill="none"/>
+  <path d="M146 92v188M56 190h180" stroke="#7d5f45" stroke-width="7"/>
+  <circle cx="104" cy="140" r="22" fill="#ffeec2" opacity=".85"/>
+  <path d="M56 250q46-34 92 0t88-6v34H56z" fill="#9fbe86" opacity=".8"/>
+</g>
+<!-- counter with a coffee machine and cups -->
+<g>
+  <rect x="286" y="252" width="300" height="26" rx="10" fill="#c08d5c"/>
+  <rect x="286" y="252" width="300" height="26" rx="10" stroke="#8a5f38" stroke-width="3" fill="none"/>
+  <rect x="300" y="278" width="272" height="64" rx="8" fill="#a97b4e"/>
+  <rect x="300" y="278" width="272" height="64" rx="8" stroke="#7d5731" stroke-width="3" fill="none"/>
+  <path d="M300 300h272M420 278v64M540 278v64" stroke="#8a6338" stroke-width="3" opacity=".7"/>
+  <rect x="330" y="196" width="76" height="58" rx="10" fill="#4d6b5d" stroke="#2f4a3f" stroke-width="3"/>
+  <rect x="344" y="212" width="48" height="10" rx="4" fill="#f3e2bd"/>
+  <rect x="352" y="232" width="32" height="12" rx="4" fill="#c9d8c2"/>
+  <path d="M368 254v-6h16v6" stroke="#2f4a3f" stroke-width="3"/>
+  <g fill="#f4e8cf" stroke="#c2ab86" stroke-width="2">
+    <path d="M470 236h34v14a12 12 0 0 1-12 12h-10a12 12 0 0 1-12-12z"/>
+    <path d="M504 240h8a6 6 0 0 1 0 12h-8"/>
+    <path d="M516 236h34v14a12 12 0 0 1-12 12h-10a12 12 0 0 1-12-12z"/>
+    <path d="M550 240h8a6 6 0 0 1 0 12h-8"/>
+  </g>
+</g>
+<!-- shelves on the right with jars -->
+<g>
+  <rect x="672" y="150" width="196" height="12" rx="5" fill="#b98a5c"/>
+  <rect x="672" y="236" width="196" height="12" rx="5" fill="#b98a5c"/>
+  <g stroke="#8a6134" stroke-width="2">
+    <rect x="690" y="112" width="26" height="38" rx="6" fill="#e6c07a"/>
+    <rect x="726" y="104" width="24" height="46" rx="6" fill="#cfe0b6"/>
+    <rect x="760" y="116" width="28" height="34" rx="6" fill="#e8b48f"/>
+    <rect x="800" y="198" width="26" height="38" rx="6" fill="#d9c6e4"/>
+    <rect x="836" y="190" width="24" height="46" rx="6" fill="#f0d9a8"/>
+  </g>
+</g>
+<!-- hanging lamp over the counter -->
+<g>
+  <path d="M436 0v58" stroke="#3d5a4c" stroke-width="4"/>
+  <path d="M398 58h76l-12 30h-52z" fill="#e8c37a" stroke="#a8813f" stroke-width="3"/>
+  <path d="M386 88h100l-40 120h-20z" fill="url(#lamp)"/>
+</g>
+<!-- menu board -->
+<g>
+  <rect x="612" y="60" width="150" height="66" rx="10" fill="#25453b" stroke="#87a17b" stroke-width="3"/>
+  <path d="M632 84h110M632 100h86" stroke="#dfe9cf" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+</g>
+<!-- plant by the counter -->
+<g>
+  <path d="M258 300h44l-6 42h-32z" fill="#c2705a" stroke="#94513f" stroke-width="3"/>
+  <path d="M280 300q-22-30-4-56 18 26 4 56m0 0q22-26 40-46 2 34-40 46" fill="#7fae6d" stroke="#5d8b4f" stroke-width="2.5"/>
+</g>
+</svg>
