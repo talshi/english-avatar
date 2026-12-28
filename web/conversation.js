@@ -229,6 +229,8 @@ async function loadFixed(id) {
   view.report.topics.add(question.topic);
   if (question.noChoices) { $('choices').replaceChildren(); show('choices', false); } else buildChoices();
   narrator.clip(plannedPrompt());
+  // Without a working microphone these turns cannot be answered, so do not stop on them.
+  if (view.support && question.noChoices) { await conclude('skip'); return; }
   await askQuestion();
 }
 async function startChat() {
@@ -333,7 +335,13 @@ async function beginMic() {
     if (!context) throw new Error('audio unavailable');
     view.mic ??= new Mic(context);
     await view.mic.start(() => sendTurn(), () => enter('listening', 'recording'));
-  } catch { view.support = true; enter('ready', 'noMic'); }
+  } catch {
+    view.support = true;
+    // The greeting and the name can only be spoken. Without a microphone, move on
+    // to a question the child can answer by tapping instead of leaving them stuck.
+    if (view.fixed) { await conclude('skip'); return; }
+    enter('ready', 'noMic');
+  }
 }
 async function sendTurn() {
   if (view.phase !== 'listening') return;

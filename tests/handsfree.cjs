@@ -58,7 +58,8 @@ async function main() {
     await mode.selectOption('handsfree');
     assert.deepEqual(await tracks(),[]); // selecting a preference does not request the mic
     await primary.click();
-    await page.getByText('Cat or dog',{exact:false}).last().waitFor();
+    // P05: the chat opens with a greeting, then a name, before the questions.
+    await page.getByText('Can you say hello',{exact:false}).last().waitFor();
     const interrupt = page.locator('#primary:enabled');
     assert.equal(await interrupt.isVisible(),true);
     if (!voice) {
@@ -68,14 +69,22 @@ async function main() {
       assert.equal(posts.length,0);
     }
     await interrupt.click(); await state('ready');
+    // Answer the greeting and the name through the same automatic microphone.
+    for (let i = 0; i < 2; ++i) {
+      const opening = page.waitForResponse(r=>r.url().endsWith('/api/chat-turn'));
+      await page.evaluate(()=>window.emitFixture());
+      await opening; await state('ready');
+    }
+    await page.getByText('Cat or dog',{exact:false}).last().waitFor();
+    await state('ready');
     assert.equal(await page.locator('#micStatus').isVisible(),true);
     assert.deepEqual(await tracks(),['live']);
-    assert.equal(posts.length,0);
+    assert.equal(posts.length,2);
     if (process.env.SHOT_DIR) await page.screenshot({path:`${process.env.SHOT_DIR}/hands-free-hebrew.png`,fullPage:true,animations:'disabled'});
     if (!voice) {
       await page.evaluate(()=>window.emitFixture('knock')); await delay(300);
       await page.evaluate(()=>window.emitFixture('noise')); await delay(850);
-      assert.equal(posts.length,0);
+      assert.equal(posts.length,2);
       await page.selectOption('#mockOption','dog');
     }
     const response = page.waitForResponse(r=>r.url().endsWith('/api/chat-turn'));
@@ -91,7 +100,7 @@ async function main() {
       await page.getByText('Can a dog run?',{exact:true}).waitFor();
     }
     await state('ready');
-    assert.deepEqual(await tracks(),['live']); assert.equal(posts.length,1);
+    assert.deepEqual(await tracks(),['live']); assert.equal(posts.length,3);
     if (!voice) {
       // No action between the two turns, and the single browser track remains open.
       const second = page.waitForResponse(r=>r.url().endsWith('/api/chat-turn'));
@@ -111,10 +120,15 @@ async function main() {
     assert.deepEqual(await tracks(),['ended','ended','live']);
     await page.locator('#endNow').click(); await state('end');
     assert.deepEqual(await tracks(),['ended','ended','ended']);
-    assert.equal(posts.length,voice?1:2);
+    assert.equal(posts.length,voice?3:4);
     await page.reload(); assert.equal(await mode.inputValue(),'handsfree'); assert.deepEqual(await tracks(),[]);
     if (!voice) {
       await page.evaluate(()=>{window.deny=true;}); await primary.click(); await state('ready');
+      // the microphone attempt fails here, and the spoken-only opening turns are skipped
+      await primary.click();
+      // P05 opens with spoken-only turns; with no microphone they are skipped for the child.
+      await page.waitForFunction(() => document.querySelectorAll('#choices button').length > 0, null, { timeout: 25000 });
+      await state('ready');
       assert.equal(await page.locator('#choices').isVisible(),true);
       assert.deepEqual(await tracks(),[]);
       await page.reload();

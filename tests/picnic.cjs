@@ -73,6 +73,12 @@ async function main() {
     await page.locator('#langToggle').click();
     assert.equal(await page.locator('html').getAttribute('lang'), 'en');
     await page.locator('#backToTalk').click(); await main.click(); await state('ready');
+    // P05: the conversation opens with a greeting and a name before the questions.
+    assert.match(await caption(), /Can you say hello/);
+    for (let i = 0; i < 2; ++i) {
+      await page.selectOption('#mockCase','correct');
+      await main.click(); await state('listening'); await main.click(); await state('ready');
+    }
     assert.match(await caption(), /Cat or dog/);
     const seen = await page.evaluate(() => Object.keys(localStorage));
     assert.deepEqual(seen,['pocket-english:language']);
