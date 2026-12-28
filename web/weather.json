@@ -1,0 +1,9 @@
+{
+  "weather-ask": "Brr, it is cold today. You can ask me about the weather!",
+  "weather-repair-ask": "Ask me like this: what is the weather like?",
+  "weather-garment": "It is windy! What do you need?",
+  "weather-repair-garment": "You can say: I need a coat.",
+  "weather-choose": "A coat or a scarf?",
+  "weather-repair-choose": "A coat or a scarf? Say: a coat, please.",
+  "weather-thanks": "Off you go! Stay warm."
+}

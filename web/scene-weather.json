@@ -1,0 +1,32 @@
+{
+  "id": "weather",
+  "title": "weatherTitle",
+  "goal": "weatherGoal",
+  "beats": [
+    {
+      "id": "ask",
+      "line": "weather-ask",
+      "text": "Brr, it is cold today. You can ask me about the weather!",
+      "repair": "weather-repair-ask",
+      "repairText": "Ask me like this: what is the weather like?",
+      "accept": ["ask"]
+    },
+    {
+      "id": "garment",
+      "line": "weather-garment",
+      "text": "It is windy! What do you need?",
+      "repair": "weather-repair-garment",
+      "repairText": "You can say: I need a coat.",
+      "accept": ["garment"]
+    },
+    {
+      "id": "choose",
+      "line": "weather-choose",
+      "text": "A coat or a scarf?",
+      "repair": "weather-repair-choose",
+      "repairText": "A coat or a scarf? Say: a coat, please.",
+      "accept": ["choose"]
+    }
+  ],
+  "closing": {"line": "weather-thanks", "text": "Off you go! Stay warm."}
+}

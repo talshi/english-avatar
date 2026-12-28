@@ -1,4 +1,4 @@
-/* The animal cafe: a four beat authored scene.
+/* The animal scene: a four beat authored scene.
    Pipkin's lines are prerecorded. The child asks for a drink, says which container,
    and answers one offer. Every turn is checked by the local matcher, and nothing is
    saved except the summary the adult sees on screen. */
@@ -10,32 +10,34 @@ import { Mic } from './mic.js';
 const $ = (id) => document.getElementById(id);
 const stage = document.querySelector('.talk-stage');
 mountArt(stage);
-const narrator = new Narrator('/audio/cafe', stage.querySelector('.mouth'));
+const SCENE = (location.pathname.replace(/^\/+|\/+$/g, '') || 'scene');
+const narrator = new Narrator(`/audio/${SCENE}`, stage.querySelector('.mouth'));
 
 const view = { phase: 'intro', mode: '', beat: 0, scene: null, mic: null, busy: false,
   caption: '', notice: '', attempts: 0,
   result: { heard: 0, polite: false, drink: '', container: '', extra: '' } };
 
 async function loadScene() {
-  const response = await fetch('/scene-cafe.json');
+  const response = await fetch(`/scene-${SCENE}.json`);
   return response.json();
 }
 
 function render() {
   const beat = view.scene?.beats[view.beat];
-  $('cafeCaptionText').textContent = view.caption;
-  $('cafeCaption').hidden = !view.caption;
-  $('cafeStep').textContent = view.scene ? `${Math.min(view.beat + 1, view.scene.beats.length)} / ${view.scene.beats.length}` : '';
-  $('cafeHeading').textContent = tr('cafeTitle');
-  $('cafeNotice').textContent = view.notice ? tr(view.notice) : '';
-  const main = $('cafeMain');
+  $('sceneCaptionText').textContent = view.caption;
+  $('sceneCaption').hidden = !view.caption;
+  $('sceneStep').textContent = view.scene ? `${Math.min(view.beat + 1, view.scene.beats.length)} / ${view.scene.beats.length}` : '';
+  $('sceneHeading').textContent = tr(view.scene.title);
+  $('sceneNotice').textContent = view.notice ? tr(view.notice) : '';
+  const main = $('sceneMain');
   main.textContent = tr(view.phase === 'intro' ? 'start' : view.phase === 'listening' ? 'doneSpeaking' : view.phase === 'end' ? 'playAgain' : 'talkButton');
   main.disabled = view.busy || view.phase === 'speaking';
-  $('cafeReplay').hidden = view.phase === 'intro' || view.phase === 'end' || !beat;
-  $('cafeReplay').disabled = view.busy;
-  $('cafeTyped').hidden = view.mode !== 'mock' || view.phase === 'end' || view.phase === 'intro';
-  $('cafeSummary').hidden = view.phase !== 'end';
+  $('sceneReplay').hidden = view.phase === 'intro' || view.phase === 'end' || !beat;
+  $('sceneReplay').disabled = view.busy;
+  $('sceneTyped').hidden = view.mode !== 'mock' || view.phase === 'end' || view.phase === 'intro';
+  $('sceneSummary').hidden = view.phase !== 'end';
   document.body.dataset.state = view.phase;
+  document.body.dataset.scene = SCENE;
   document.body.dataset.beat = beat ? beat.id : '';
 }
 
@@ -57,7 +59,7 @@ async function send(payload, headers) {
   view.busy = true; view.phase = 'thinking'; view.notice = ''; render();
   const beat = view.scene.beats[view.beat];
   try {
-    const response = await fetch('/api/scene-turn', { method: 'POST', headers: { 'X-Beat': beat.id, ...headers }, body: payload });
+    const response = await fetch('/api/scene-turn', { method: 'POST', headers: { 'X-Beat': beat.id, 'X-Scene': SCENE, ...headers }, body: payload });
     if (!response.ok) { view.notice = 'noSound'; return; }
     const data = await response.json();
     await handle(data);
@@ -77,29 +79,39 @@ async function handle(data) {
   view.notice = '';
   view.result.heard += 1;
   if (data.polite) view.result.polite = true;
-  if (data.item) view.result.drink = data.item;
+  // First thing the child names is the request; a later pick is the choice.
+  if (data.item && data.intent !== 'choose') view.result.drink = data.item;
   if (data.container) view.result.container = data.container;
+  else if (data.intent === 'choose') view.result.container = data.item;
   if (data.intent === 'yes' || data.intent === 'no') view.result.extra = data.intent;
 
-  if (beat.id === 'request') { view.beat = 1; await say(view.scene.beats[1].line, view.scene.beats[1].text); return; }
-  if (beat.id === 'clarify') { view.beat = 2; await say(view.scene.beats[2].line, view.scene.beats[2].text); return; }
-  const after = data.intent === 'yes' ? view.scene.afterYes : view.scene.afterNo;
-  await say(after.line, after.text);
+  // Any scene: move to the next beat, or close after the last one.
+  if (view.beat + 1 < view.scene.beats.length) {
+    view.beat += 1;
+    const next = view.scene.beats[view.beat];
+    await say(next.line, next.text);
+    return;
+  }
+  const after = data.intent === 'yes' ? view.scene.afterYes : data.intent === 'no' ? view.scene.afterNo : null;
+  if (after) await say(after.line, after.text);
   await say(view.scene.closing.line, view.scene.closing.text);
   finish();
 }
 
 function finish() {
   view.phase = 'end'; view.caption = ''; render();
+  // Labels stay generic so any scene can use this page.
   const rows = [
     ['תורות שנשמעו', String(view.result.heard)],
-    ['בקשה מנומסת', view.result.polite ? 'כן' : 'לא'],
-    ['המשקה', view.result.drink || '-'],
-    ['הבחירה', view.result.container || '-'],
-    ['ההצעה הנוספת', view.result.extra === 'yes' ? 'כן' : view.result.extra === 'no' ? 'לא' : '-'],
-    ['ניסיונות חוזרים', String(view.attempts)],
+    ['פנייה מנומסת', view.result.polite ? 'כן' : 'לא'],
+    ['מה נאמר', view.result.drink || '-'],
+    ['מה נבחר', view.result.container || '-'],
   ];
-  const box = $('cafeResults');
+  if (view.scene.afterYes || view.scene.afterNo) {
+    rows.push(['ההצעה הנוספת', view.result.extra === 'yes' ? 'כן' : view.result.extra === 'no' ? 'לא' : '-']);
+  }
+  rows.push(['ניסיונות חוזרים', String(view.attempts)]);
+  const box = $('sceneResults');
   box.replaceChildren();
   for (const [label, value] of rows) {
     const row = document.createElement('div'); row.className = 'summary-row';
@@ -107,7 +119,7 @@ function finish() {
     row.append(strong, document.createTextNode(label));
     box.append(row);
   }
-  $('cafeEndTitle').focus();
+  $('sceneEndTitle').focus();
 }
 
 async function speak() {
@@ -127,22 +139,22 @@ async function speak() {
   }
 }
 
-$('cafeMain').addEventListener('click', () => {
+$('sceneMain').addEventListener('click', () => {
   if (view.phase === 'intro' || view.phase === 'end') start();
-  else if (view.mode === 'mock') $('cafeText').focus();
+  else if (view.mode === 'mock') $('sceneText').focus();
   else speak();
 });
-$('cafeReplay').addEventListener('click', () => {
+$('sceneReplay').addEventListener('click', () => {
   const beat = view.scene?.beats[view.beat];
   if (beat && !view.busy) say(beat.line, beat.text);
 });
-$('cafeSend').addEventListener('click', () => {
-  const text = $('cafeText').value.trim();
+$('sceneSend').addEventListener('click', () => {
+  const text = $('sceneText').value.trim();
   if (!text || view.busy) return;
-  $('cafeText').value = '';
+  $('sceneText').value = '';
   send(JSON.stringify({ text }), { 'Content-Type': 'application/json' });
 });
-$('cafeText').addEventListener('keydown', (event) => { if (event.key === 'Enter') $('cafeSend').click(); });
+$('sceneText').addEventListener('keydown', (event) => { if (event.key === 'Enter') $('sceneSend').click(); });
 $('langToggle').addEventListener('click', () => {
   const next = document.documentElement.lang === 'he' ? 'en' : 'he';
   document.documentElement.lang = next;

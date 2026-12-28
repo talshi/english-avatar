@@ -22,15 +22,15 @@ async function main() {
     page.on('response', (r) => { if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`); });
 
     await page.goto(`${origin}/cafe`);
-    await page.locator('#cafeMain:enabled').waitFor({ timeout: 15000 });
-    await page.locator('#cafeMain').click();
-    await page.waitForFunction(() => /Welcome to the animal cafe/.test(document.getElementById('cafeCaptionText').innerText), null, { timeout: 15000 });
+    await page.locator('#sceneMain:enabled').waitFor({ timeout: 15000 });
+    await page.locator('#sceneMain').click();
+    await page.waitForFunction(() => /Welcome to the animal cafe/.test(document.getElementById('sceneCaptionText').innerText), null, { timeout: 15000 });
     await page.waitForFunction(() => document.body.dataset.state === 'ready', null, { timeout: 15000 });
 
     const say = async (text) => {
-      await page.fill('#cafeText', text);
+      await page.fill('#sceneText', text);
       const sent = page.waitForResponse((r) => r.url().endsWith('/api/scene-turn'));
-      await page.locator('#cafeSend').click();
+      await page.locator('#sceneSend').click();
       const data = await (await sent).json();
       await page.waitForFunction(() => ['ready', 'end'].includes(document.body.dataset.state), null, { timeout: 20000 });
       return data;
@@ -40,22 +40,22 @@ async function main() {
     const wrong = await say('hello');
     assert.equal(wrong.intent, 'other');
     assert.equal(await page.evaluate(() => document.body.dataset.beat), 'request');
-    await page.waitForFunction(() => /can I have some water/.test(document.getElementById('cafeCaptionText').innerText), null, { timeout: 15000 });
+    await page.waitForFunction(() => /can I have some water/.test(document.getElementById('sceneCaptionText').innerText), null, { timeout: 15000 });
 
     const request = await say('Can I have some water, please');
     assert.equal(request.intent, 'request'); assert.equal(request.item, 'water'); assert.equal(request.polite, true);
-    await page.waitForFunction(() => /A bottle or a cup/.test(document.getElementById('cafeCaptionText').innerText), null, { timeout: 15000 });
+    await page.waitForFunction(() => /A bottle or a cup/.test(document.getElementById('sceneCaptionText').innerText), null, { timeout: 15000 });
     await page.waitForFunction(() => document.body.dataset.state === 'ready', null, { timeout: 15000 });
 
     const clarify = await say('a bottle, please');
     assert.equal(clarify.intent, 'clarify'); assert.equal(clarify.container, 'bottle');
-    await page.waitForFunction(() => /Do you want a sandwich too/.test(document.getElementById('cafeCaptionText').innerText), null, { timeout: 15000 });
+    await page.waitForFunction(() => /Do you want a sandwich too/.test(document.getElementById('sceneCaptionText').innerText), null, { timeout: 15000 });
     await page.waitForFunction(() => document.body.dataset.state === 'ready', null, { timeout: 15000 });
 
     const extra = await say('yes please');
     assert.equal(extra.intent, 'yes');
-    await page.locator('#cafeSummary').waitFor({ timeout: 20000 });
-    const rows = await page.locator('#cafeResults .summary-row').allInnerTexts();
+    await page.locator('#sceneSummary').waitFor({ timeout: 20000 });
+    const rows = await page.locator('#sceneResults .summary-row').allInnerTexts();
     assert.match(rows[0], /^3/);              // three heard turns
     assert.match(rows[1], /כן/);              // polite request used
     assert.match(rows[2], /water/);

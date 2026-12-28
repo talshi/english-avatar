@@ -18,6 +18,7 @@ const dictionary = {
   revisitIntro: ['מַקְשִׁיבִים וּבוֹחֲרִים. אֶפְשָׁר לִשְׁמֹעַ שׁוּב.', 'Listen and choose. You can hear it again.'],
   toyshopLesson: ['חֲנוּת הַצַּעֲצוּעִים', 'The toy shop'], toyshopHeading: ['אֵיזֶה צַעֲצוּעַ?', 'Which toy?'],
   toyshopIntro: ['פִּיפְּקִין מְבַקֵּשׁ צֶבַע וְצַעֲצוּעַ. מַקְשִׁיבִים וְלוֹחֲצִים.', 'Pipkin asks for a colour and a toy. Listen, then tap.'],
+  weatherTitle: ['מֶזֶג הָאֲוִיר', 'The weather'], weatherGoal: ['שׁוֹאֲלִים עַל מֶזֶג הָאֲוִיר וּבוֹחֲרִים בֶּגֶד מַתְאִים.', 'Ask about the weather and pick something to wear.'],
   cafeTitle: ['בֵּית קָפֶה לַחַיּוֹת', 'The animal cafe'], cafeGoal: ['מְבַקְּשִׁים שְׁתִיָּה, מְבַהֲרִים אֵיזוֹ כּוֹס, וְעוֹנִים לְהַצָּעָה.', 'Ask for a drink, say which cup, and answer one offer.'],
   parkLesson: ['בַּפַּארְק', 'At the park'], parkHeading: ['אֵיפֹה הַכַּדּוּר?', 'Where is the ball?'], parkIntro: ['פִּיפְּקִין אוֹמֵר אֵיפֹה הַכַּדּוּר. אוֹתָם דְּבָרִים בְּמָקוֹם חָדָשׁ. מַקְשִׁיבִים וְלוֹחֲצִים.', 'Pipkin says where the ball is, in a new place. Listen, then tap.'],
   zooLesson: ['בַּגַּן הַחַיּוֹת', 'At the zoo'], zooHeading: ['מָה הוּא יָכוֹל לַעֲשׂוֹת?', 'What can it do?'], zooIntro: ['פִּיפְּקִין אוֹמֵר מָה כָּל חַיָּה יְכוֹלָה לַעֲשׂוֹת. מַקְשִׁיבִים וְלוֹחֲצִים.', 'Pipkin says what each animal can do. Listen, then tap.'],
