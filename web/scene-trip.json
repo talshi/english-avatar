@@ -3,8 +3,14 @@
   "title": "tripTitle",
   "goal": "tripGoal",
   "pictures": [
-    {"src": "/pictures/field-sunny.svg", "label": "here"},
-    {"src": "/pictures/field-cloudy.svg", "label": "here too"}
+    {
+      "src": "/pictures/field-sunny.svg",
+      "label": "here"
+    },
+    {
+      "src": "/pictures/field-cloudy.svg",
+      "label": "here too"
+    }
   ],
   "beats": [
     {
@@ -13,7 +19,9 @@
       "text": "Look, two pictures from our trip! One is sunny. What is different?",
       "repair": "trip-repair-notice",
       "repairText": "Look at the other picture. Say: here it is cloudy.",
-      "accept": ["different"]
+      "accept": [
+        "different"
+      ]
     },
     {
       "id": "where",
@@ -21,7 +29,9 @@
       "text": "Yes! Here it is cloudy. Now, where is the lake?",
       "repair": "trip-repair-where",
       "repairText": "Look down. Say: the lake is near the mountain.",
-      "accept": ["where"]
+      "accept": [
+        "where"
+      ]
     },
     {
       "id": "ask",
@@ -29,8 +39,18 @@
       "text": "I did not see the forest in these pictures. Ask me about the forest!",
       "repair": "trip-repair-ask",
       "repairText": "Ask me like this: did you see the forest?",
-      "accept": ["ask"]
+      "accept": [
+        "ask"
+      ]
     }
   ],
-  "closing": {"line": "trip-thanks", "text": "Good question! I did not see the forest. Maybe next time."}
+  "closing": {
+    "line": "trip-thanks",
+    "text": "Good question! I did not see the forest. Maybe next time."
+  },
+  "next": {
+    "href": "/invite",
+    "title": "inviteTitle",
+    "badge": "A06"
+  }
 }

@@ -188,6 +188,21 @@ function finish() {
     row.append(strong, document.createTextNode(label));
     box.append(row);
   }
+  // Point at the next scene in curriculum order.
+  const next = view.scene.next;
+  const slot = $('sceneNext');
+  slot.replaceChildren();
+  slot.hidden = !next;
+  if (next) {
+    const link = document.createElement('a');
+    link.className = 'next-scene'; link.href = next.href;
+    const badge = document.createElement('span');
+    badge.className = 'scene-order'; badge.dir = 'ltr'; badge.textContent = next.badge || '→';
+    const label = document.createElement('span');
+    label.textContent = `${tr('nextScene')}: ${tr(next.title)}`;
+    link.append(badge, label);
+    slot.append(link);
+  }
   $('sceneEndTitle').focus();
 }
 
@@ -233,6 +248,8 @@ $('langToggle').addEventListener('click', () => {
 });
 
 view.scene = await loadScene();
+document.title = `${tr(view.scene.title)} · ${tr('brand')}`;
+$('sceneText').placeholder = view.scene.beats[0].repairText || '';
 localize(() => render());
 try {
   const config = await fetch('/api/config').then((r) => r.json());

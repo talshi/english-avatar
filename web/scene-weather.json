@@ -9,7 +9,9 @@
       "text": "Brr, it is cold today. You can ask me about the weather!",
       "repair": "weather-repair-ask",
       "repairText": "Ask me like this: what is the weather like?",
-      "accept": ["ask"]
+      "accept": [
+        "ask"
+      ]
     },
     {
       "id": "garment",
@@ -17,7 +19,9 @@
       "text": "It is windy! What do you need?",
       "repair": "weather-repair-garment",
       "repairText": "You can say: I need a coat.",
-      "accept": ["garment"]
+      "accept": [
+        "garment"
+      ]
     },
     {
       "id": "choose",
@@ -25,8 +29,18 @@
       "text": "A coat or a scarf?",
       "repair": "weather-repair-choose",
       "repairText": "A coat or a scarf? Say: a coat, please.",
-      "accept": ["choose"]
+      "accept": [
+        "choose"
+      ]
     }
   ],
-  "closing": {"line": "weather-thanks", "text": "Off you go! Stay warm."}
+  "closing": {
+    "line": "weather-thanks",
+    "text": "Off you go! Stay warm."
+  },
+  "next": {
+    "href": "/ache",
+    "title": "acheTitle",
+    "badge": "A04"
+  }
 }

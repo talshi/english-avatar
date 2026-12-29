@@ -9,7 +9,9 @@
       "text": "Oh dear, I am not feeling well today. Ask me what the matter is!",
       "repair": "ache-repair-ask",
       "repairText": "Ask me like this: what is the matter?",
-      "accept": ["ask"]
+      "accept": [
+        "ask"
+      ]
     },
     {
       "id": "symptom",
@@ -17,7 +19,9 @@
       "text": "I have a headache. Can you tell me? I have a headache.",
       "repair": "ache-repair-symptom",
       "repairText": "Say it with me: I have a headache.",
-      "accept": ["symptom"]
+      "accept": [
+        "symptom"
+      ]
     },
     {
       "id": "advice",
@@ -25,10 +29,27 @@
       "text": "Should I go to the doctor?",
       "repair": "ache-repair-advice",
       "repairText": "You can say yes or no.",
-      "accept": ["yes", "no"]
+      "accept": [
+        "yes",
+        "no"
+      ]
     }
   ],
-  "afterYes": {"line": "ache-after-yes", "text": "Yes, let us go to the doctor together."},
-  "afterNo": {"line": "ache-after-no", "text": "A doctor is a good idea. Let us tell a grown-up."},
-  "closing": {"line": "ache-thanks", "text": "Thank you for asking. You are a good friend."}
+  "afterYes": {
+    "line": "ache-after-yes",
+    "text": "Yes, let us go to the doctor together."
+  },
+  "afterNo": {
+    "line": "ache-after-no",
+    "text": "A doctor is a good idea. Let us tell a grown-up."
+  },
+  "closing": {
+    "line": "ache-thanks",
+    "text": "Thank you for asking. You are a good friend."
+  },
+  "next": {
+    "href": "/trip",
+    "title": "tripTitle",
+    "badge": "A05"
+  }
 }

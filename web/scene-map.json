@@ -9,7 +9,9 @@
       "text": "We are going to the picnic! Ask me where the bus stop is.",
       "repair": "map-repair-ask",
       "repairText": "Ask me like this: where is the bus stop?",
-      "accept": ["ask"]
+      "accept": [
+        "ask"
+      ]
     },
     {
       "id": "place",
@@ -17,7 +19,9 @@
       "text": "The bus stop is near the market. Show me the market on the map!",
       "repair": "map-repair-place",
       "repairText": "Look for the market. Say: it is near the market.",
-      "accept": ["place"]
+      "accept": [
+        "place"
+      ]
     },
     {
       "id": "second",
@@ -25,16 +29,46 @@
       "text": "The station is opposite the town. Ask me where the station is.",
       "repair": "map-repair-second",
       "repairText": "Ask me like this: where is the station?",
-      "accept": ["second"]
+      "accept": [
+        "second"
+      ]
     }
   ],
   "map": {
     "places": [
-      {"id": "market", "label": "market", "x": 26, "y": 34},
-      {"id": "bus stop", "label": "bus stop", "x": 62, "y": 30},
-      {"id": "station", "label": "station", "x": 40, "y": 72},
-      {"id": "town", "label": "town", "x": 78, "y": 70}
+      {
+        "id": "market",
+        "label": "market",
+        "x": 26,
+        "y": 34
+      },
+      {
+        "id": "bus stop",
+        "label": "bus stop",
+        "x": 62,
+        "y": 30
+      },
+      {
+        "id": "station",
+        "label": "station",
+        "x": 40,
+        "y": 72
+      },
+      {
+        "id": "town",
+        "label": "town",
+        "x": 78,
+        "y": 70
+      }
     ]
   },
-  "closing": {"line": "map-thanks", "text": "Yes! Near the market and opposite the town. Off to the picnic!"}
+  "closing": {
+    "line": "map-thanks",
+    "text": "Yes! Near the market and opposite the town. Off to the picnic!"
+  },
+  "next": {
+    "href": "/weather",
+    "title": "weatherTitle",
+    "badge": "A03"
+  }
 }

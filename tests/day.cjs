@@ -72,6 +72,11 @@ async function main() {
     assert.match(rows[0], /^3/);                 // three accepted turns
     assert.match(rows.join(' | '), /bottle/);
     assert.match(rows.join(' | '), /picnic/);
+    // The last scene points back to the list of conversations.
+    assert.equal(await page.locator('#sceneNext a.next-scene').getAttribute('href'), '/');
+    const title = await page.title();
+    assert.match(title, /פּוֹקֶט/);
+    assert.doesNotMatch(title, /בֵּית קָפֶה/);   // not the old cafe title
     await page.screenshot({ path: `${out}/day-summary-mobile.png`, fullPage: true });
 
     await page.goto(`${origin}/`);

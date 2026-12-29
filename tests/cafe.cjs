@@ -63,6 +63,10 @@ async function main() {
     assert.match(rows[2], /water/);
     assert.match(rows[3], /bottle/);
     assert.match(rows[4], /כן/);
+    // The end of a scene offers the next one in curriculum order.
+    const nextLink = await page.locator('#sceneNext a.next-scene').getAttribute('href');
+    assert.equal(nextLink, '/map');
+    assert.match(await page.locator('#sceneNext').innerText(), /A02/);
     await page.screenshot({ path: `${out}/cafe-summary-mobile.png`, fullPage: true });
 
     await page.goto(`${origin}/`);
