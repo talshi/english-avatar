@@ -1,0 +1,11 @@
+{
+  "invite-ask": "I have a message for you! Ask me when the picnic is.",
+  "invite-repair-ask": "Ask me like this: when is the picnic?",
+  "invite-time": "It is after school, before dinner. Can you say it? After school.",
+  "invite-repair-time": "Say it with me: after school.",
+  "invite-react": "Do you want to come to the picnic?",
+  "invite-repair-react": "You can say yes or no.",
+  "invite-after-yes": "Great! See you after school.",
+  "invite-after-no": "That is okay. Maybe next time.",
+  "invite-thanks": "Thank you for your answer. The picnic is after school."
+}

@@ -40,3 +40,12 @@ body[data-state=listening] .primary:not(:disabled):hover{background:#963f34}
 .scene-pictures figure { flex: 1; margin: 0; border-radius: 14px; overflow: hidden;
   border: 1px solid #cfdcc0; background: #f4f7ee; }
 .scene-pictures img { display: block; width: 100%; height: auto; }
+
+/* a message card for the A06 invitation scene */
+.scene-note { max-width: 520px; margin: 0 auto 14px; text-align: center; }
+.scene-note .note-heading { margin: 0 0 6px; font-size: 15px; color: #5d6b52; }
+.scene-note .note-card { border-radius: 16px; border: 1px solid #cfdcc0; background: #fffdf6;
+  padding: 12px 16px; box-shadow: 0 1px 0 #e6ecdb; }
+.scene-note .note-card p { margin: 2px 0; font-size: 16px; color: #3c4a33; }
+.scene-note .note-card p:first-child { font-weight: 700; }
+.scene-note .note-footing { margin: 6px 0 0; font-size: 13px; color: #6c7a61; }

@@ -23,6 +23,8 @@ async function main() {
 
     await page.goto(`${origin}/ache`);
     await page.locator('#sceneMain:enabled').waitFor({ timeout: 15000 });
+    // wait for the page's first render, so the start button has its listener
+    await page.waitForFunction(() => document.body.dataset.state === 'intro', null, { timeout: 15000 });
     await page.locator('#sceneMain').click();
     await page.waitForFunction(() => /I am not feeling well today/.test(document.getElementById('sceneCaptionText').innerText), null, { timeout: 15000 });
     await page.waitForFunction(() => document.body.dataset.state === 'ready', null, { timeout: 15000 });

@@ -43,6 +43,25 @@ function render() {
   document.body.dataset.beat = beat ? beat.id : '';
   renderMap();
   renderPictures();
+  renderNote();
+}
+
+/* Some scenes show a message card: the invitation the scene talks about. */
+function renderNote() {
+  const box = $('sceneNote');
+  const note = view.scene?.note;
+  if (!note) { box.hidden = true; return; }
+  box.hidden = view.phase === 'intro' || view.phase === 'end';
+  if (box.dataset.built === '1') return;
+  box.dataset.built = '1';
+  box.replaceChildren();
+  const heading = document.createElement('p'); heading.className = 'note-heading'; heading.textContent = tr(note.heading);
+  const card = document.createElement('div'); card.className = 'note-card';
+  for (const line of note.lines) {
+    const row = document.createElement('p'); row.textContent = line; card.append(row);
+  }
+  const footing = document.createElement('p'); footing.className = 'note-footing'; footing.textContent = tr(note.footing);
+  box.append(heading, card, footing);
 }
 
 /* Some scenes show two pictures side by side. */

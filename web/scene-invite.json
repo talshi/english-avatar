@@ -1,0 +1,39 @@
+{
+  "id": "invite",
+  "title": "inviteTitle",
+  "goal": "inviteGoal",
+  "note": {
+    "heading": "inviteNoteHeading",
+    "lines": ["Picnic with Pipkin", "Saturday", "After school"],
+    "footing": "inviteNoteFooting"
+  },
+  "beats": [
+    {
+      "id": "ask",
+      "line": "invite-ask",
+      "text": "I have a message for you! Ask me when the picnic is.",
+      "repair": "invite-repair-ask",
+      "repairText": "Ask me like this: when is the picnic?",
+      "accept": ["ask"]
+    },
+    {
+      "id": "time",
+      "line": "invite-time",
+      "text": "It is after school, before dinner. Can you say it? After school.",
+      "repair": "invite-repair-time",
+      "repairText": "Say it with me: after school.",
+      "accept": ["time"]
+    },
+    {
+      "id": "react",
+      "line": "invite-react",
+      "text": "Do you want to come to the picnic?",
+      "repair": "invite-repair-react",
+      "repairText": "You can say yes or no.",
+      "accept": ["yes", "no"]
+    }
+  ],
+  "afterYes": {"line": "invite-after-yes", "text": "Great! See you after school."},
+  "afterNo": {"line": "invite-after-no", "text": "That is okay. Maybe next time."},
+  "closing": {"line": "invite-thanks", "text": "Thank you for your answer. The picnic is after school."}
+}
