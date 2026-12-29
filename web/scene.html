@@ -15,6 +15,11 @@
   <section id="sceneMap" class="scene-map" hidden aria-label="מַפָּה"></section>
   <section class="play-panel" data-i18n-label="controlsArea">
     <div class="prosody"><h1 id="sceneHeading">בֵּית קָפֶה לַחַיּוֹת</h1><p id="sceneGoal" data-i18n="sceneGoal"></p></div>
+    <div id="sceneMicAsk" class="mic-ask" hidden role="dialog" aria-labelledby="micAskTitle">
+      <h2 id="micAskTitle" data-i18n="micAskTitle">לְדַבֵּר עִם פִּיפְּקִין צָרִיךְ מִיקְרוֹפוֹן</h2>
+      <p data-i18n="micAskBody">הַדַּפְדְּפָן יִשְׁאַל אִם אֶפְשָׁר לְהִשְׁתַּמֵּשׁ בַּמִּיקְרוֹפוֹן. לוֹחֲצִים "אֶפְשָׁר".</p>
+      <div class="actions"><button id="micAskGo" type="button" class="primary" data-i18n="micAskGo">הֶמְשֵׁךְ</button><button id="micAskSkip" type="button" class="secondary" data-i18n="micAskSkip">בְּלִי מִיקְרוֹפוֹן</button></div>
+    </div>
     <div id="sceneNotice" role="status"></div>
     <div class="actions"><button id="sceneMain" type="button" class="primary">מַתְחִילִים</button><button id="sceneReplay" type="button" class="secondary" hidden data-i18n="hear">לִשְׁמֹעַ</button></div>
     <div id="sceneTyped" hidden><input id="sceneText" type="text" lang="en" dir="ltr" maxlength="80" placeholder="Can I have some water, please"><button id="sceneSend" type="button" class="secondary">שְׁלִיחָה</button></div>

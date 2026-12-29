@@ -14,6 +14,7 @@ const SCENE = (location.pathname.replace(/^\/+|\/+$/g, '') || 'scene');
 const narrator = new Narrator(`/audio/${SCENE}`, stage.querySelector('.mouth'));
 
 const view = { phase: 'intro', mode: '', beat: 0, scene: null, mic: null, busy: false,
+  askingMic: false, micAsked: false,
   caption: '', notice: '', attempts: 0,
   result: { heard: 0, polite: false, drink: '', container: '', extra: '' } };
 
@@ -39,6 +40,7 @@ function render() {
   // The typed answer is for testing, and for a device whose mic does not work.
   $('sceneTyped').hidden = (view.mode !== 'mock' && !view.typed) || view.phase === 'end' || view.phase === 'intro';
   $('sceneSummary').hidden = view.phase !== 'end';
+  $('sceneMicAsk').hidden = !view.askingMic;
   document.body.dataset.state = view.phase;
   document.body.dataset.scene = SCENE;
   document.body.dataset.beat = beat ? beat.id : '';
@@ -118,7 +120,7 @@ async function say(clip, text) {
 }
 
 async function start() {
-  view.beat = 0; view.attempts = 0; view.typed = false;
+  view.beat = 0; view.attempts = 0; view.typed = false; view.askingMic = false;
   view.result = { heard: 0, polite: false, drink: '', container: '', extra: '' };
   view.notice = ''; view.phase = 'ready'; render();
   const beat = view.scene.beats[0];
@@ -208,9 +210,20 @@ function finish() {
   $('sceneEndTitle').focus();
 }
 
+/* The first time a child talks, say in Hebrew what the browser is about to ask. */
+async function micNeedsAsk() {
+  if (view.micAsked) return false;
+  try {
+    const status = await navigator.permissions?.query({ name: 'microphone' });
+    if (status?.state === 'granted') { view.micAsked = true; return false; }
+  } catch {}
+  return true;
+}
+
 async function speak() {
   if (view.busy) return;
   if (view.phase === 'listening') { view.mic?.stop(); return; }
+  if (await micNeedsAsk()) { view.askingMic = true; view.phase = 'ready'; render(); return; }
   try {
     const context = new AudioContext();
     view.mic ??= new Mic(context);
@@ -222,7 +235,7 @@ async function speak() {
     }, () => render());
   } catch {
     // No microphone: say so plainly and let the answer be typed.
-    view.notice = 'sceneNoMic'; view.typed = true; view.phase = 'ready'; render();
+    view.notice = 'sceneNoMic'; view.typed = true; view.micAsked = true; view.phase = 'ready'; render();
   }
 }
 
@@ -234,6 +247,13 @@ $('sceneMain').addEventListener('click', () => {
 $('sceneReplay').addEventListener('click', () => {
   const beat = view.scene?.beats[view.beat];
   if (beat && !view.busy) say(beat.line, beat.text);
+});
+$('micAskGo').addEventListener('click', () => {
+  view.askingMic = false; view.micAsked = true; render(); speak();
+});
+$('micAskSkip').addEventListener('click', () => {
+  view.askingMic = false; view.micAsked = true; view.typed = true;
+  view.notice = 'sceneNoMic'; render();
 });
 $('sceneSend').addEventListener('click', () => {
   const text = $('sceneText').value.trim();
