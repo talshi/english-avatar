@@ -31,6 +31,20 @@ FILES = [
 ]
 AUDIO = ['colors', 'revisit', 'toyshop', 'putaway', 'birthday', 'zoo', 'park']
 
+
+# The A1 conversations, in curriculum order. They are listed here, not linked:
+# a scene needs the local server for the microphone, the recognizer and the
+# scene turns, so the published site can only show what they are.
+SCENES = [
+    ('A01', 'בֵּית קָפֶה לַחַיּוֹת', 'מְבַקְּשִׁים שְׁתִיָּה וּמְבַהֲרִים אֵיזוֹ כּוֹס.', 'Can I have some water, please?'),
+    ('A02', 'מַגִּיעִים לַפִּיקְנִיק', 'שׁוֹאֲלִים אֵיפֹה הַתַּחֲנָה וּמַצְבִּיעִים עַל הַמַּפָּה.', "Where's the bus stop?"),
+    ('A03', 'מֶזֶג הָאֲוִיר', 'שׁוֹאֲלִים עַל מֶזֶג הָאֲוִיר וּבוֹחֲרִים בֶּגֶד.', "What's the weather like?"),
+    ('A04', 'פִּיפְּקִין לֹא מַרְגִּישׁ טוֹב', 'שׁוֹאֲלִים מַה קָּרָה וְאוֹמְרִים מַה כּוֹאֵב.', "What's the matter?"),
+    ('A05', 'שְׁנֵי צִיּוּרִים מֵהַטִּיּוּל', 'אוֹמְרִים מָה שׁוֹנֶה בֵּין שְׁתֵּי תְּמוּנוֹת.', 'Here it is sunny, but here it is cloudy.'),
+    ('A06', 'הַהַזְמָנָה לַפִּיקְנִיק', 'שׁוֹאֲלִים מָתַי הַפְּעִילוּת וְעוֹנִים לְהַזְמָנָה.', 'When is the picnic?'),
+    ('A07', 'שְׁלוֹשָׁה צִיּוּרִים מֵהַיּוֹם', 'מְסַדְּרִים אֶת הַיּוֹם: קֹדֶם, אַחַר כָּךְ, וּבַסּוֹף.', 'First a bottle, then the picnic.'),
+]
+
 INDEX = """<!doctype html>
 <html lang="he" dir="rtl">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -50,6 +64,16 @@ INDEX = """<!doctype html>
   .what { display: block; margin-top: 4px; color: #5c6b5f; font-size: 14px; line-height: 1.45; }
   .words { display: block; margin-top: 6px; color: #8a7a5c; font-size: 12px; direction: ltr; text-align: right; }
   .note { margin-top: 26px; padding-top: 16px; border-top: 1px solid #e2d6ba; color: #6b7566; font-size: 13px; line-height: 1.6; }
+  .scenes { margin-top: 34px; }
+  .scenes h2 { font-size: 20px; margin: 0 0 4px; }
+  .scenes .scene-lead { margin: 0 0 14px; color: #5c6b5f; font-size: 14px; line-height: 1.5; }
+  .scene-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .scene-card { padding: 14px 16px; border-radius: 16px; background: #fffdf6; border: 1px solid #e2d6ba; box-shadow: 0 2px 8px #46351b10; }
+  .scene-top { display: flex; align-items: center; gap: 8px; }
+  .scene-order { font-size: 12px; color: #8a7a5c; border: 1px solid #e2d6ba; border-radius: 8px; padding: 1px 6px; direction: ltr; }
+  .scene-name { font-size: 17px; font-weight: 700; }
+  .scene-what { display: block; margin-top: 6px; color: #5c6b5f; font-size: 13px; line-height: 1.45; }
+  .scene-words { display: block; margin-top: 6px; color: #8a7a5c; font-size: 12px; direction: ltr; text-align: right; }
 </style></head>
 <body><main>
 <h1>פּוֹקֶט אַנְגְּלִית</h1>
@@ -57,6 +81,13 @@ INDEX = """<!doctype html>
 <ul>
 __ITEMS__
 </ul>
+<section class="scenes">
+<h2>שִׂיחוֹת בְּאַנְגְּלִית · A1</h2>
+<p class="scene-lead">שֶׁבַע שִׂיחוֹת קְצָרוֹת בְּסֵדֶר הַלִּמּוּד. כָּל אַחַת כְּשָׁלוֹשׁ שְׁאֵלוֹת וְסִיּוּם. הֵן רָצוֹת עַל הַמַּחְשֵׁב שֶׁלְּךָ בַּבַּיִת, כִּי הֵן צְרִיכוֹת מִיקְרוֹפוֹן וְזִהוּי דִּבּוּר.</p>
+<div class="scene-grid">
+__SCENES__
+</div>
+</section>
 <p class="note">הַתַּרְגִּילִים כָּאן הֵם הַקְלָטָה בִּלְבַד: אֵין מִיקְרוֹפוֹן, אֵין זִהוּי דִּבּוּר וְלֹא נִשְׁמָר סִכּוּם. הַשִּׂיחָה עִם פִּיפְּקִין וְהַקּוֹל רָצִים רַק עַל הַמַּחְשֵׁב שֶׁלְּךָ, בַּבַּיִת.</p>
 </main></body></html>
 """
@@ -93,7 +124,13 @@ def main():
         f'<span class="what">{what}</span><span class="words">{words}</span></a></li>'
         for key, name, what, words in LESSONS
     )
-    (OUT / 'index.html').write_text(INDEX.replace('__ITEMS__', items), encoding='utf-8')
+    scene_cards = '\n'.join(
+        f'<div class="scene-card"><div class="scene-top"><span class="scene-order">{badge}</span>'
+        f'<span class="scene-name">{name}</span></div>'
+        f'<span class="scene-what">{what}</span><span class="scene-words">{words}</span></div>'
+        for badge, name, what, words in SCENES
+    )
+    (OUT / 'index.html').write_text(INDEX.replace('__ITEMS__', items).replace('__SCENES__', scene_cards), encoding='utf-8')
     (OUT / '.nojekyll').write_text('', encoding='utf-8')
 
     clips = sum(1 for _ in OUT.rglob('*.wav'))

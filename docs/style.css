@@ -23,3 +23,59 @@ body[data-state=listening] .primary:not(:disabled):hover{background:#963f34}
 .practice-entry{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0 16px}.practice-entry a{text-decoration:none}.practice .practice-stage{aspect-ratio:940/310}.practice .practice-stage .actors{height:140%;top:-20%}.practice .play-panel{padding-top:14px}.practice-pictures{display:flex;gap:12px;width:min(100%,420px);justify-content:center}.practice-picture{display:block;border:2px solid #decb9f;border-radius:18px;padding:4px;background:#fff8e7;width:min(47%,180px);min-width:0}.practice-picture svg{display:block;width:100%;height:auto}.practice-picture[data-mark=true]{border-color:#356c50;outline:3px solid #356c50;outline-offset:2px}.practice-picture:not(:disabled):hover{background:#fbeaba}.practice #notice:empty{display:none}
 @media(max-width:620px){.practice .practice-stage{aspect-ratio:1.9}.practice .practice-stage .actors{width:158.5%;height:127%;top:-15%}.practice .play-panel{padding-top:12px}}
 .mic-settings{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px 10px;max-width:min(100%,480px);color:#38574a;font-weight:700;font-size:13px}.mic-settings select{background:#fff8e8;border:1px solid var(--line);border-radius:12px;padding:8px;color:inherit;min-height:41px}.mic-settings small{flex:0 0 100%;font-weight:550;color:var(--muted)}.mic-settings small:empty{display:none}.mic-control{display:inline-flex;gap:8px;align-items:center;color:#8f412d;font-size:13px;font-weight:800}.mic-control span::before{content:'●';margin-inline-end:6px}.mic-control .quiet-link{min-height:35px}.conversation .mic-control:empty{display:none}
+
+/* a small map for the A02 scene: tappable places over a drawn road */
+.scene-map { position: relative; margin: 0 auto 14px; max-width: 520px; height: 190px;
+  border-radius: 18px; overflow: hidden; background: #e9f1dc; border: 1px solid #cfdcc0;
+  pointer-events: none; }
+.map-road { position: absolute; left: -12%; right: -12%; top: 50%; height: 26px;
+  background: #dccfb2; transform: rotate(-6deg); border-block: 2px dashed #c8b98f; }
+.map-place { position: absolute; padding: 8px 12px;
+  border-radius: 14px; border: 1px solid #b9cba6; background: #fffdf6; color: #3c4a33;
+  font: inherit; font-size: 15px; cursor: pointer; pointer-events: auto; z-index: 1; }
+.map-place:active { background: #f0f6e6; }
+
+/* two pictures side by side for the A05 scene */
+.scene-pictures { display: flex; gap: 10px; margin: 0 auto 14px; max-width: 520px; }
+.scene-pictures figure { position: relative; flex: 1; margin: 0; border-radius: 14px;
+  overflow: hidden; border: 1px solid #cfdcc0; background: #f4f7ee; }
+.scene-pictures .picture-number { position: absolute; inset-inline-start: 6px; top: 6px;
+  min-width: 22px; height: 22px; border-radius: 11px; background: #fffdf6; color: #3c4a33;
+  border: 1px solid #cfdcc0; font-size: 13px; line-height: 20px; text-align: center; }
+.scene-pictures img { display: block; width: 100%; height: auto; }
+
+/* a message card for the A06 invitation scene */
+.scene-note { max-width: 520px; margin: 0 auto 14px; text-align: center; }
+.scene-note .note-heading { margin: 0 0 6px; font-size: 15px; color: #5d6b52; }
+.scene-note .note-card { border-radius: 16px; border: 1px solid #cfdcc0; background: #fffdf6;
+  padding: 12px 16px; box-shadow: 0 1px 0 #e6ecdb; }
+.scene-note .note-card p { margin: 2px 0; font-size: 16px; color: #3c4a33; }
+.scene-note .note-card p:first-child { font-weight: 700; }
+.scene-note .note-footing { margin: 6px 0 0; font-size: 13px; color: #6c7a61; }
+
+/* the seven A1 scenes, in curriculum order */
+.scene-set { max-width: 620px; margin: 18px auto 6px; }
+.scene-set h2 { margin: 0 0 4px; font-size: 17px; color: #3c4a33; }
+.scene-set .scene-set-note { margin: 0 0 10px; font-size: 13px; color: #6c7a61; }
+.scene-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.scene-card { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px;
+  border: 1px solid #cfdcc0; background: #fffdf6; color: #3c4a33; text-decoration: none; font: inherit; }
+.scene-card .scene-order { font-size: 12px; color: #6c7a61; border: 1px solid #cfdcc0;
+  border-radius: 8px; padding: 1px 5px; }
+.scene-card svg { width: 18px; height: 18px; flex: none; }
+.scene-card .scene-name { font-size: 15px; }
+
+/* the next scene, offered at the end of a scene */
+#sceneNext { margin: 12px 0 0; }
+.next-scene { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px;
+  border-radius: 14px; border: 1px solid #cfdcc0; background: #fffdf6; color: #3c4a33;
+  text-decoration: none; font: inherit; font-size: 15px; }
+.next-scene .scene-order { font-size: 12px; color: #6c7a61; border: 1px solid #cfdcc0;
+  border-radius: 8px; padding: 1px 5px; }
+
+/* the first-use microphone explanation */
+.mic-ask { max-width: 520px; margin: 0 auto 12px; padding: 14px 16px; border-radius: 16px;
+  border: 1px solid #cfdcc0; background: #fffdf6; }
+.mic-ask h2 { margin: 0 0 6px; font-size: 16px; color: #3c4a33; }
+.mic-ask p { margin: 0 0 10px; font-size: 14px; color: #5d6b52; }
+.mic-ask .actions { display: flex; gap: 8px; flex-wrap: wrap; }

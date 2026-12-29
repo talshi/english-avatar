@@ -46,6 +46,15 @@ async function main() {
       'practice.html?lesson=birthday',
     ]);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+
+    // The seven A1 conversations are listed in curriculum order, as a list and not as links:
+    // a scene needs the local server, so nothing here pretends to open one.
+    const badges = await page.locator('.scene-card .scene-order').allInnerTexts();
+    assert.deepEqual(badges, ['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07']);
+    assert.equal(await page.locator('.scene-card a').count(), 0);
+    assert.equal(await page.locator('a[href*="cafe"], a[href*="weather"], a[href*="invite"]').count(), 0);
+    const sceneLead = await page.locator('.scenes .scene-lead').innerText();
+    assert.match(sceneLead, /מִיקְרוֹפוֹן/);
     await page.screenshot({ path: `${out}/site-index-mobile.png`, fullPage: true });
 
     for (const [key, titleKey] of [['colors', 'colorLesson'], ['revisit', 'revisitLesson'], ['toyshop', 'toyshopLesson'], ['putaway', 'putawayLesson'], ['birthday', 'birthdayLesson'], ['zoo', 'zooLesson'], ['park', 'parkLesson']]) {
