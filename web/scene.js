@@ -73,13 +73,16 @@ function renderPictures() {
   if (box.dataset.built === '1') return;
   box.dataset.built = '1';
   box.replaceChildren();
-  for (const picture of pictures) {
+  pictures.forEach((picture, index) => {
     const frame = document.createElement('figure');
     const img = document.createElement('img');
     img.src = picture.src; img.alt = ''; img.loading = 'lazy';
-    frame.append(img);
+    // A number badge keeps the order readable without words.
+    const badge = document.createElement('span');
+    badge.className = 'picture-number'; badge.textContent = String(index + 1);
+    frame.append(img, badge);
     box.append(frame);
-  }
+  });
 }
 
 /* A scene may carry a small map. Tapping a place counts as saying its name. */

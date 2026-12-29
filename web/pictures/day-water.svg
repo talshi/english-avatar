@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" role="img" aria-label="Pipkin drinks water at the picnic">
+  <rect width="240" height="160" fill="#cfe6f7"/>
+  <circle cx="34" cy="26" r="14" fill="#ffd45e"/>
+  <rect y="112" width="240" height="48" fill="#b6d79a"/>
+  <ellipse cx="120" cy="122" rx="86" ry="20" fill="#f0e6c8"/>
+  <path d="M120 122 L92 122 L98 86 L142 86 L148 122 Z" fill="#e8f4ff" stroke="#6aa9d6" stroke-width="4"/>
+  <path d="M142 92 q14 8 0 18" stroke="#6aa9d6" stroke-width="4" fill="none"/>
+  <rect x="96" y="96" width="48" height="14" fill="#8ec4e8" opacity="0.75"/>
+  <rect x="44" y="92" width="20" height="16" rx="3" fill="#c9a06a"/>
+  <circle cx="176" cy="104" r="11" fill="#e0703c"/>
+</svg>

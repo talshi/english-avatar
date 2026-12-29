@@ -1,0 +1,37 @@
+{
+  "id": "day",
+  "title": "dayTitle",
+  "goal": "dayGoal",
+  "pictures": [
+    {"src": "/pictures/day-bottle.svg", "label": "first"},
+    {"src": "/pictures/day-picnic.svg", "label": "then"},
+    {"src": "/pictures/day-water.svg", "label": "last"}
+  ],
+  "beats": [
+    {
+      "id": "first",
+      "line": "day-first",
+      "text": "Three pictures from our day! What happens first?",
+      "repair": "day-repair-first",
+      "repairText": "Look at the first picture. Say: first, she gets a bottle.",
+      "accept": ["first"]
+    },
+    {
+      "id": "then",
+      "line": "day-then",
+      "text": "Yes! First she gets a bottle. What happens then?",
+      "repair": "day-repair-then",
+      "repairText": "Look at the next picture. Say: then she goes to the picnic.",
+      "accept": ["then"]
+    },
+    {
+      "id": "last",
+      "line": "day-last",
+      "text": "And what happens last?",
+      "repair": "day-repair-last",
+      "repairText": "Look at the last picture. Say: last, she drinks the water.",
+      "accept": ["last"]
+    }
+  ],
+  "closing": {"line": "day-thanks", "text": "First a bottle, then the picnic, last the water. What a good day!"}
+}

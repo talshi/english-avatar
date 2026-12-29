@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" role="img" aria-label="Pipkin gets a bottle at the market">
+  <rect width="240" height="160" fill="#cfe6f7"/>
+  <circle cx="208" cy="26" r="14" fill="#ffd45e"/>
+  <rect y="112" width="240" height="48" fill="#b6d79a"/>
+  <rect x="18" y="62" width="96" height="8" rx="3" fill="#c96f5a"/>
+  <rect x="26" y="70" width="8" height="42" fill="#c9a06a"/><rect x="98" y="70" width="8" height="42" fill="#c9a06a"/>
+  <circle cx="48" cy="62" r="9" fill="#e0703c"/><circle cx="70" cy="62" r="9" fill="#e0703c"/><circle cx="92" cy="62" r="9" fill="#e0703c"/>
+  <rect x="150" y="64" width="34" height="48" rx="8" fill="#8ec4e8"/>
+  <rect x="159" y="46" width="16" height="20" rx="4" fill="#6aa9d6"/>
+  <rect x="152" y="74" width="30" height="8" fill="#e8f4ff" opacity="0.8"/>
+  <ellipse cx="167" cy="116" rx="30" ry="7" fill="#a8c98c"/>
+</svg>

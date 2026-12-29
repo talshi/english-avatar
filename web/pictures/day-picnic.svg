@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" role="img" aria-label="Pipkin walks to the picnic with a basket"><rect width="240" height="160" fill="#cfe6f7"/><circle cx="206" cy="28" r="15" fill="#ffd45e"/><rect y="104" width="240" height="56" fill="#b6d79a"/><rect y="104" width="240" height="56" fill="#b6d79a"/>
+  <path d="M0 120 Q60 108 120 120 T240 120" stroke="#e8d7b4" stroke-width="10" fill="none"/>
+  <rect x="96" y="96" width="48" height="26" rx="6" fill="#c9a06a"/><path d="M96 104 Q120 84 144 104" stroke="#8a6a4a" stroke-width="5" fill="none"/>
+  <circle cx="120" cy="86" r="12" fill="#e0703c"/>
+  <rect x="150" y="78" width="6" height="30" fill="#8a6a4a"/><circle cx="153" cy="72" r="16" fill="#7cb87a"/>
+</svg>
