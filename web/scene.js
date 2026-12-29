@@ -36,7 +36,8 @@ function render() {
   main.disabled = view.busy || view.phase === 'speaking';
   $('sceneReplay').hidden = view.phase === 'intro' || view.phase === 'end' || !beat;
   $('sceneReplay').disabled = view.busy;
-  $('sceneTyped').hidden = view.mode !== 'mock' || view.phase === 'end' || view.phase === 'intro';
+  // The typed answer is for testing, and for a device whose mic does not work.
+  $('sceneTyped').hidden = (view.mode !== 'mock' && !view.typed) || view.phase === 'end' || view.phase === 'intro';
   $('sceneSummary').hidden = view.phase !== 'end';
   document.body.dataset.state = view.phase;
   document.body.dataset.scene = SCENE;
@@ -111,12 +112,13 @@ function renderMap() {
 
 async function say(clip, text) {
   view.phase = 'speaking'; view.caption = text; render();
-  await narrator.play(clip);
+  const played = await narrator.play(clip);
+  if (!played) view.notice = 'sceneNoSound';
   view.phase = 'ready'; render();
 }
 
 async function start() {
-  view.beat = 0; view.attempts = 0;
+  view.beat = 0; view.attempts = 0; view.typed = false;
   view.result = { heard: 0, polite: false, drink: '', container: '', extra: '' };
   view.notice = ''; view.phase = 'ready'; render();
   const beat = view.scene.beats[0];
@@ -219,7 +221,8 @@ async function speak() {
       await send(pcm, { 'Content-Type': 'application/octet-stream' });
     }, () => render());
   } catch {
-    view.notice = 'noMic'; view.phase = 'ready'; render();
+    // No microphone: say so plainly and let the answer be typed.
+    view.notice = 'sceneNoMic'; view.typed = true; view.phase = 'ready'; render();
   }
 }
 

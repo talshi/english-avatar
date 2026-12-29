@@ -18,6 +18,7 @@ const dictionary = {
   revisitIntro: ['מַקְשִׁיבִים וּבוֹחֲרִים. אֶפְשָׁר לִשְׁמֹעַ שׁוּב.', 'Listen and choose. You can hear it again.'],
   toyshopLesson: ['חֲנוּת הַצַּעֲצוּעִים', 'The toy shop'], toyshopHeading: ['אֵיזֶה צַעֲצוּעַ?', 'Which toy?'],
   toyshopIntro: ['פִּיפְּקִין מְבַקֵּשׁ צֶבַע וְצַעֲצוּעַ. מַקְשִׁיבִים וְלוֹחֲצִים.', 'Pipkin asks for a colour and a toy. Listen, then tap.'],
+  sceneNoMic: ['הַמִּיקְרוֹפוֹן לֹא זָמִין. אֶפְשָׁר לִכְתֹּב אֶת הַתְּשׁוּבָה, אוֹ לְבַקֵּשׁ מִמְּבֻגָּר.', 'The mic is not available. You can type the answer, or ask a grown-up.'], sceneNoSound: ['אֵין קוֹל בַּמַּכְשִׁיר. אֶפְשָׁר לְהַמְשִׁיךְ בִּכְתִיבָה.', 'There is no sound on this device. You can keep going by typing.'],
   nextScene: ['הַבָּא', 'Next'], backToScenes: ['כָּל הַשִּׂיחוֹת', 'All conversations'],
   sceneSetTitle: ['שִׂיחוֹת בְּאַנְגְּלִית · A1', 'English conversations · A1'], sceneSetNote: ['שֶׁבַע שִׂיחוֹת קְצָרוֹת בְּסֵדֶר הַלִּמּוּד. כָּל אַחַת כְּשָׁלוֹשׁ שְׁאֵלוֹת וְסִיּוּם.', 'Seven short conversations in learning order. Each one is about three turns and a closing.'],
   dayTitle: ['שְׁלוֹשָׁה צִיּוּרִים מֵהַיּוֹם', 'Three pictures from the day'], dayGoal: ['מְסַדְּרִים אֶת הַיּוֹם בִּשְׁלוֹשָׁה צְעָדִים: קֹדֶם, אַחַר כָּךְ, וּבַסּוֹף.', 'Put the day in order: first, then, last.'],

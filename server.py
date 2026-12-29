@@ -270,11 +270,13 @@ class Handler(BaseHTTPRequestHandler):
         if not size.isascii() or not size.isdecimal() or int(size) > 6 * 1024 * 1024:
             return self.send_json(400, {'error': 'bad body'})
         data = self.rfile.read(int(size))
-        if self.server.mock:
+        typed = self.headers.get('Content-Type') == 'application/json'
+        if self.server.mock or typed:
+            # Typed turns work in both modes: a device with no microphone still plays.
             try:
                 child = json.loads(data).get('text', '')
             except ValueError:
-                return self.send_json(400, {'error': 'mock turns send JSON text'})
+                return self.send_json(400, {'error': 'typed turns send JSON text'})
             if not isinstance(child, str) or len(child) > 200:
                 return self.send_json(400, {'error': 'bad text'})
         else:
