@@ -15,6 +15,7 @@ import freechat
 import scenes
 import ache_scene
 import map_scene
+import trip_scene
 import weather_scene
 from dialogue import CHAT_CASES, QUESTIONS, evaluate, next_pick, verified_short_answer
 from speech import DEFAULT_MODEL, DEFAULT_THREADS, MAX_THREADS, load_model, phrase_flags, transcribe, transcribe_chat
@@ -100,7 +101,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == '/api/config':
             return self.send_json(200, {'mode': 'mock' if self.server.mock else 'voice'})
-        page = {'/': 'index.html', '/shop': 'shop.html', '/practice': 'practice.html', '/colors': 'practice.html', '/revisit': 'practice.html', '/toyshop': 'practice.html', '/putaway': 'practice.html', '/birthday': 'practice.html', '/zoo': 'practice.html', '/park': 'practice.html', '/cafe': 'scene.html', '/weather': 'scene.html', '/map': 'scene.html', '/ache': 'scene.html', '/freechat': 'freechat.html', '/picnic': 'index.html'}.get(url.path, url.path.lstrip('/'))
+        page = {'/': 'index.html', '/shop': 'shop.html', '/practice': 'practice.html', '/colors': 'practice.html', '/revisit': 'practice.html', '/toyshop': 'practice.html', '/putaway': 'practice.html', '/birthday': 'practice.html', '/zoo': 'practice.html', '/park': 'practice.html', '/cafe': 'scene.html', '/weather': 'scene.html', '/map': 'scene.html', '/ache': 'scene.html', '/trip': 'scene.html', '/freechat': 'freechat.html', '/picnic': 'index.html'}.get(url.path, url.path.lstrip('/'))
         path = (WEB / page).resolve()
         if not path.is_relative_to(WEB) or path.suffix not in FILE_TYPES or not path.is_file():
             return self.send_json(404, {'error': 'not found'})
@@ -257,7 +258,8 @@ class Handler(BaseHTTPRequestHandler):
         matcher, beats = {'cafe': (scenes.read_turn, ('request', 'clarify', 'extra')),
                           'weather': (weather_scene.read_turn, ('ask', 'garment', 'choose')),
                           'map': (map_scene.read_turn, ('ask', 'place', 'second')),
-                          'ache': (ache_scene.read_turn, ('ask', 'symptom', 'advice'))}.get(scene, (None, ()))
+                          'ache': (ache_scene.read_turn, ('ask', 'symptom', 'advice')),
+                          'trip': (trip_scene.read_turn, ('notice', 'where', 'ask'))}.get(scene, (None, ()))
         if matcher is None or beat not in beats:
             return self.send_json(400, {'error': 'unknown beat'})
         size = self.headers.get('Content-Length', '0')

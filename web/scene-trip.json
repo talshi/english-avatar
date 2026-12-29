@@ -1,0 +1,36 @@
+{
+  "id": "trip",
+  "title": "tripTitle",
+  "goal": "tripGoal",
+  "pictures": [
+    {"src": "/pictures/field-sunny.svg", "label": "here"},
+    {"src": "/pictures/field-cloudy.svg", "label": "here too"}
+  ],
+  "beats": [
+    {
+      "id": "notice",
+      "line": "trip-notice",
+      "text": "Look, two pictures from our trip! One is sunny. What is different?",
+      "repair": "trip-repair-notice",
+      "repairText": "Look at the other picture. Say: here it is cloudy.",
+      "accept": ["different"]
+    },
+    {
+      "id": "where",
+      "line": "trip-where",
+      "text": "Yes! Here it is cloudy. Now, where is the lake?",
+      "repair": "trip-repair-where",
+      "repairText": "Look down. Say: the lake is near the mountain.",
+      "accept": ["where"]
+    },
+    {
+      "id": "ask",
+      "line": "trip-ask",
+      "text": "I did not see the forest in these pictures. Ask me about the forest!",
+      "repair": "trip-repair-ask",
+      "repairText": "Ask me like this: did you see the forest?",
+      "accept": ["ask"]
+    }
+  ],
+  "closing": {"line": "trip-thanks", "text": "Good question! I did not see the forest. Maybe next time."}
+}

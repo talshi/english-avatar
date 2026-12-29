@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" role="img" aria-label="a sunny field with a lake and a mountain">
+  <rect width="240" height="160" fill="#cfe6f7"/>
+  <circle cx="52" cy="34" r="18" fill="#ffd45e"/>
+  <path d="M0 96 L58 44 L116 96 Z" fill="#9aa79b"/>
+  <path d="M58 44 L74 58 L42 58 Z" fill="#f2f5f2"/>
+  <rect y="96" width="240" height="64" fill="#b6d79a"/>
+  <ellipse cx="168" cy="118" rx="46" ry="16" fill="#8ec4e8"/>
+  <rect x="18" y="86" width="6" height="22" fill="#8a6a4a"/>
+  <circle cx="21" cy="80" r="14" fill="#7cb87a"/>
+</svg>

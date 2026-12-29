@@ -42,6 +42,25 @@ function render() {
   document.body.dataset.scene = SCENE;
   document.body.dataset.beat = beat ? beat.id : '';
   renderMap();
+  renderPictures();
+}
+
+/* Some scenes show two pictures side by side. */
+function renderPictures() {
+  const box = $('scenePictures');
+  const pictures = view.scene?.pictures;
+  if (!pictures) { box.hidden = true; return; }
+  box.hidden = view.phase === 'intro' || view.phase === 'end';
+  if (box.dataset.built === '1') return;
+  box.dataset.built = '1';
+  box.replaceChildren();
+  for (const picture of pictures) {
+    const frame = document.createElement('figure');
+    const img = document.createElement('img');
+    img.src = picture.src; img.alt = ''; img.loading = 'lazy';
+    frame.append(img);
+    box.append(frame);
+  }
 }
 
 /* A scene may carry a small map. Tapping a place counts as saying its name. */
