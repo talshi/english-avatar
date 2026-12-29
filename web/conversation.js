@@ -70,6 +70,7 @@ function applyView() {
   show('backToTalk', picnic);
   show('shopLink', !picnic);
   show('practiceEntry', !picnic && !isActive());
+  show('sceneSet', !picnic && !isActive());
   set('privacyCopy', tr(picnic ? 'picnicPrivacy' : 'privacy'));
   document.body.classList.toggle('demo', view.greeting);
   stage.dataset.state = ['speaking', 'listening', 'thinking'].includes(phase) ? phase : 'idle';

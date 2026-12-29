@@ -52,3 +52,15 @@ body[data-state=listening] .primary:not(:disabled):hover{background:#963f34}
 .scene-note .note-card p { margin: 2px 0; font-size: 16px; color: #3c4a33; }
 .scene-note .note-card p:first-child { font-weight: 700; }
 .scene-note .note-footing { margin: 6px 0 0; font-size: 13px; color: #6c7a61; }
+
+/* the seven A1 scenes, in curriculum order */
+.scene-set { max-width: 620px; margin: 18px auto 6px; }
+.scene-set h2 { margin: 0 0 4px; font-size: 17px; color: #3c4a33; }
+.scene-set .scene-set-note { margin: 0 0 10px; font-size: 13px; color: #6c7a61; }
+.scene-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.scene-card { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px;
+  border: 1px solid #cfdcc0; background: #fffdf6; color: #3c4a33; text-decoration: none; font: inherit; }
+.scene-card .scene-order { font-size: 12px; color: #6c7a61; border: 1px solid #cfdcc0;
+  border-radius: 8px; padding: 1px 5px; }
+.scene-card svg { width: 18px; height: 18px; flex: none; }
+.scene-card .scene-name { font-size: 15px; }
