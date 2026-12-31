@@ -3,6 +3,8 @@ let selected = 'he';
 try { if (localStorage.getItem(key) === 'en') selected = 'en'; } catch {}
 
 const dictionary = {
+  freePrivacy: ['הַמִּיקְרוֹפוֹן נִשְׁאָר בַּמַּכְשִׁיר. לֹא נִשְׁמֶרֶת הַקְלָטָה וְלֹא תַּמְלִיל.', 'The microphone stays on this device. No recording and no transcript is saved.'], micListening: ['מַקְשִׁיב…', 'Listening…'],
+  headphonesLabel: ['אָזְנִיּוֹת', 'Headphones'],
   micModeLabel: ['מַצַּב מִיקְרוֹפוֹן', 'Microphone mode'], micModePtt: ['לְחִיצָה לְדִבּוּר', 'Tap to talk'], micModeHands: ['שִׂיחָה בְּלִי לִלְחֹץ', 'Hands-free'],
   micModeNote: ['בְּמַצָּב בְּלִי לִלְחֹץ, הַמִּיקְרוֹפוֹן פָּתוּחַ רַק בִּזְמַן הַשִּׂיחָה.', 'Hands-free keeps the mic open only during this chat.'],
   micPause: ['לִסְגֹּר מִיקְרוֹפוֹן', 'Close mic'], micResume: ['לִפְתֹּחַ מִיקְרוֹפוֹן', 'Open mic'],

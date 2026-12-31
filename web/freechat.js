@@ -12,10 +12,13 @@ mountArt(stage);
 
 const session = `s-${Math.random().toString(36).slice(2, 10)}`;
 const view = { phase: 'intro', mode: '', mic: null, turns: 0, caption: '', notice: '', busy: false, typed: false,
-  micMode: 'ptt', hands: null, handsOpening: null, armTimer: null, idleTimer: null };
+  micMode: 'ptt', hands: null, handsOpening: null, armTimer: null, idleTimer: null, bargeIn: false };
 let audioUrl = null;
+let currentAudio = null;
+let stopPlayback = null;
 try { if (localStorage.getItem('pocket-english:mic-mode') === 'handsfree') view.micMode = 'handsfree'; } catch {}
 const automatic = () => view.micMode === 'handsfree';
+try { view.bargeIn = localStorage.getItem('pocket-english:barge-in') === '1'; } catch {}
 
 function render() {
   const speaking = view.phase === 'speaking';
@@ -31,7 +34,10 @@ function render() {
   $('freeMicMode').value = view.micMode;
   $('freeMicMode').disabled = view.phase === 'listening' || view.phase === 'thinking';
   $('freeMicStatus').hidden = !(automatic() && (view.hands?.active || view.handsOpening));
-  $('freeMicStatus').textContent = tr(view.handsOpening ? 'micOpening' : 'micLive');
+  $('freeMicStatus').textContent = tr(view.handsOpening ? 'micOpening' : 'micListening');
+  $('freeHeadphonesLabel').hidden = !automatic();
+  $('freeHeadphones').checked = view.bargeIn;
+  document.body.dataset.gate = view.hands?.gate ? 'armed' : 'off';
   $('freeSkip').disabled = view.busy;
   $('freeEnd').hidden = view.phase === 'intro';
   $('freeSummary').hidden = view.phase !== 'end';
@@ -43,15 +49,25 @@ function render() {
 function play(text, base64) {
   return new Promise((resolve) => {
     view.phase = 'speaking'; view.caption = text; render();
-    if (!base64) { setTimeout(resolve, Math.min(6000, 900 + text.length * 60)); return; }
+    let done = false;
+    const finish = () => { if (!done) { done = true; stopPlayback = null; currentAudio = null; resolve(); } };
+    stopPlayback = finish;
+    if (!base64) { setTimeout(finish, Math.min(6000, 900 + text.length * 60)); return; }
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     audioUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
     const audio = new Audio(audioUrl);
-    audio.onended = () => resolve();
-    audio.onerror = () => setTimeout(resolve, 1200);
-    audio.play().catch(() => setTimeout(resolve, 1200));
+    currentAudio = audio;
+    audio.onended = finish;
+    audio.onerror = () => setTimeout(finish, 1200);
+    audio.play().catch(() => setTimeout(finish, 1200));
   });
+}
+
+/* Stop Pipkin mid-sentence: the child is talking over it. */
+function stopSpeaking() {
+  currentAudio?.pause();
+  stopPlayback?.();
 }
 
 async function turn(payload, headers = {}) {
@@ -62,6 +78,7 @@ async function turn(payload, headers = {}) {
     const data = await response.json();
     if (data.gate === 'unclear') { view.notice = 'didNotHear'; }
     view.turns += data.gate === 'unclear' ? 0 : 1;
+    if (automatic() && view.bargeIn && view.hands?.active) view.hands.arm();
     await play(data.text, data.audio);
   } catch {
     view.notice = 'noSound';
@@ -129,7 +146,9 @@ async function openHandsFree() {
   render();
   try {
     return await view.hands.open((frames, rate) => {
-      if (view.phase === 'ready' && view.hands.active && !document.hidden) {
+      const interrupt = view.phase === 'speaking' && view.bargeIn;
+      if ((view.phase === 'ready' || interrupt) && view.hands.active && !document.hidden) {
+        if (interrupt) stopSpeaking();
         micBar(false);
         view.phase = 'thinking'; render();
         turn(framesToPcm(frames, rate), { 'Content-Type': 'application/octet-stream' });
@@ -169,6 +188,13 @@ $('freeMain').addEventListener('click', () => {
     return;
   }
   speak();
+});
+$('freeHeadphones').addEventListener('change', (event) => {
+  view.bargeIn = event.target.checked;
+  try { localStorage.setItem('pocket-english:barge-in', view.bargeIn ? '1' : '0'); } catch {}
+  if (automatic() && view.bargeIn && view.hands?.active && view.phase === 'speaking') view.hands.arm();
+  if (!view.bargeIn) view.hands?.disarm();
+  render();
 });
 $('freeMicMode').addEventListener('change', (event) => {
   view.micMode = event.target.value;

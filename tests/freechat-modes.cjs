@@ -41,6 +41,18 @@ async function main() {
     await page.selectOption('#freeMicMode', 'handsfree');
     await page.waitForFunction(() => !document.getElementById('freeMicStatus').hidden, null, { timeout: 20000 });
     assert.equal(await page.evaluate(() => localStorage.getItem('pocket-english:mic-mode')), 'handsfree');
+    // The status line does not repeat the option's words, and the footer no longer
+    // claims there is no microphone.
+    const status = await page.locator('#freeMicStatus').innerText();
+    const option = await page.locator('#freeMicMode option[value="handsfree"]').innerText();
+    assert.notEqual(status.trim(), option.trim(), 'the status repeats the option label');
+    const footer = await page.locator('footer').innerText();
+    assert.doesNotMatch(footer, /אֵין מִיקְרוֹפוֹן/, `footer: ${footer}`);
+
+    // With headphones the gate stays armed while Pipkin speaks, so the child can interrupt.
+    assert.equal(await page.evaluate(() => document.body.dataset.gate), 'off');
+    await page.locator('#freeHeadphones').check();
+    assert.equal(await page.evaluate(() => localStorage.getItem('pocket-english:barge-in')), '1');
     await page.screenshot({ path: `${out}/freechat-open-mic-mobile.png`, fullPage: true });
 
     // The opening turn still happens with the mic open.
