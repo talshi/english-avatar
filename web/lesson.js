@@ -24,8 +24,10 @@ const pipHead = pip.querySelector('.head');
 const niliHead = nili.querySelector('.fHead');
 
 function focusOn(who) {
-  $('pipWrap').classList.toggle('dim', who !== 'pip');
-  $('niliWrap').classList.toggle('dim', who !== 'nili');
+  // Both characters stay fully visible: the one speaking simply steps forward and the
+  // other turns to look at them. A faded character reads as broken, not as listening.
+  $('pipWrap').classList.toggle('speaking', who === 'pip');
+  $('niliWrap').classList.toggle('speaking', who === 'nili');
   const speaker = who === 'pip' ? pipHead : niliHead;
   const listener = who === 'pip' ? niliHead : pipHead;
   speaker.removeAttribute('transform');
@@ -74,9 +76,8 @@ function speak(who, key) {
       state.playing = null;
       mouth.setAttribute('opacity', '0');
       bubble.classList.remove('on');
-      // Both characters come back to full attention once a line is finished.
-      $('pipWrap').classList.remove('dim');
-      $('niliWrap').classList.remove('dim');
+      $('pipWrap').classList.remove('speaking');
+      $('niliWrap').classList.remove('speaking');
       pipHead.removeAttribute('transform');
       niliHead.removeAttribute('transform');
       resolve();
