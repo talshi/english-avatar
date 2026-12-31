@@ -69,11 +69,27 @@ async function start() {
 
 /* Stop the mic and send what it heard: used by the Done tap and by the time cap. */
 async function finishTurn() {
+  micBar(false);
   const wav = await view.mic?.stop();
   if (!wav) { view.phase = 'ready'; view.notice = 'didNotHear'; render(); return; }
   view.phase = 'thinking'; render();
   const pcm = wav instanceof Blob ? await wav.arrayBuffer() : wav;
   await turn(pcm, { 'Content-Type': 'application/octet-stream' });
+}
+
+/* A thin bar that drains while the child talks, so the recording limit is visible
+   without any words. It only appears while the microphone is open. */
+function micBar(listening) {
+  const bar = $('freeMicBar');
+  if (!bar) return;
+  if (listening) {
+    bar.hidden = false;
+    bar.firstElementChild.style.animation = 'none';
+    void bar.firstElementChild.offsetWidth;
+    bar.firstElementChild.style.animation = '';
+  } else {
+    bar.hidden = true;
+  }
 }
 
 async function speak() {
@@ -83,9 +99,11 @@ async function speak() {
     const context = new AudioContext();
     view.mic ??= new Mic(context);
     view.phase = 'listening'; view.notice = ''; render();
+    micBar(true);
     await view.mic.start(finishTurn, () => render());
   } catch {
     // No microphone: say so plainly and let the answer be typed.
+    micBar(false);
     view.notice = 'freeNoMic'; view.typed = true; view.phase = 'ready'; render();
   }
 }

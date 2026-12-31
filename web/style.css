@@ -79,3 +79,17 @@ body[data-state=listening] .primary:not(:disabled):hover{background:#963f34}
 .mic-ask h2 { margin: 0 0 6px; font-size: 16px; color: #3c4a33; }
 .mic-ask p { margin: 0 0 10px; font-size: 14px; color: #5d6b52; }
 .mic-ask .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* the recording bar: drains over the fifteen second cap, no words needed */
+.mic-bar { height: 6px; margin: 8px auto 0; width: 100%; max-width: 260px; border-radius: 3px;
+  background: #e2e8d8; overflow: hidden; flex: 0 0 auto; }
+.mic-bar span { display: block; height: 100%; width: 100%; border-radius: 3px;
+  background: #7aa06a; animation: mic-drain 15s linear forwards; }
+@keyframes mic-drain {
+  from { width: 100%; background: #7aa06a; }
+  75% { background: #d9a441; }
+  to { width: 0; background: #c96f5a; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic-bar span { animation: none; width: 100%; background: #b7c6a9; }
+}

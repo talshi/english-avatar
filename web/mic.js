@@ -1,4 +1,5 @@
-const MAX_SECONDS = 8;
+// A child can take a while to finish a sentence: this is the push-button cap.
+const MAX_SECONDS = 15;
 const TARGET_RATE = 16000;
 const processors = new WeakMap();
 export function prepareCapture(context) {

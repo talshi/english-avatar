@@ -23,7 +23,7 @@ from dialogue import CHAT_CASES, QUESTIONS, evaluate, next_pick, verified_short_
 from speech import DEFAULT_MODEL, DEFAULT_THREADS, MAX_THREADS, load_model, phrase_flags, transcribe, transcribe_chat
 
 WEB = Path(__file__).resolve().parent / 'web'
-MAX_SAMPLES = 8 * 16000
+MAX_SAMPLES = 15 * 16000  # matches the 15 second recording cap in web/mic.js
 ITEMS = ('carrot', 'water')
 MOCK_CASES = ('match', 'item_only', 'miss', 'no_speech', 'unavailable')
 FILE_TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
