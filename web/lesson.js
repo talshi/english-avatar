@@ -1,0 +1,181 @@
+/* Animal guessing game. Pipkin asks in English, Nili translates into Hebrew when the
+   child taps the question mark, and the answer is repeated back with the target word.
+   Every line is pre-generated audio: nothing a child says leaves the machine, and
+   nothing is saved. Animation uses SVG attributes, not inline styles, so the app's
+   content security policy stays strict. */
+const AUDIO = '/audio/lesson';
+const $ = (id) => document.getElementById(id);
+
+const state = { rounds: [], index: 0, firstTry: 0, helped: 0, used: [], playing: null, busy: false, helpedThisRound: false };
+let ctx = null;
+
+const pip = $('pip');
+const nili = $('nili');
+const pipMouth = pip.querySelector('.mouth');
+const niliMouth = nili.querySelector('.fMouth');
+const pipHead = pip.querySelector('.head');
+const niliHead = nili.querySelector('.fHead');
+
+function focusOn(who) {
+  $('pipWrap').classList.toggle('dim', who !== 'pip');
+  $('niliWrap').classList.toggle('dim', who !== 'nili');
+  const speaker = who === 'pip' ? pipHead : niliHead;
+  const listener = who === 'pip' ? niliHead : pipHead;
+  speaker.removeAttribute('transform');
+  // The listener turns towards whoever is talking.
+  listener.setAttribute('transform', `rotate(${who === 'pip' ? -10 : 10} 0 100) translate(${who === 'pip' ? -8 : 8} 0)`);
+}
+
+function mouthShape(mouth, v) {
+  if (v < 0.07) { mouth.setAttribute('opacity', '0'); mouth.setAttribute('transform', 'scale(1 0.1)'); }
+  else if (v < 0.3) { mouth.setAttribute('opacity', '1'); mouth.setAttribute('transform', 'scale(0.75 0.55)'); }
+  else if (v < 0.6) { mouth.setAttribute('opacity', '1'); mouth.setAttribute('transform', 'scale(0.95 0.85)'); }
+  else { mouth.setAttribute('opacity', '1'); mouth.setAttribute('transform', 'scale(1.25 1.15)'); }
+}
+
+/* Play one pre-generated line and move that character's mouth with the sound. */
+function speak(who, key) {
+  return new Promise((resolve) => {
+    const audio = new Audio(`${AUDIO}/${key}.wav`);
+    ctx ??= new AudioContext();
+    const source = ctx.createMediaElementSource(audio);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    source.connect(analyser);
+    analyser.connect(ctx.destination);
+    const buf = new Float32Array(analyser.fftSize);
+    const mouth = who === 'pip' ? pipMouth : niliMouth;
+    const bubble = $(who === 'pip' ? 'enBubble' : 'heBubble');
+    bubble.classList.add('on');
+    focusOn(who);
+    state.playing = audio;
+    let live = true;
+    const tick = () => {
+      if (!live) return;
+      analyser.getFloatTimeDomainData(buf);
+      let sum = 0;
+      for (const v of buf) sum += v * v;
+      mouthShape(mouth, Math.min(1, Math.sqrt(sum / buf.length) * 6));
+      requestAnimationFrame(tick);
+    };
+    const done = () => {
+      if (!live) return;
+      live = false;
+      state.playing = null;
+      mouth.setAttribute('opacity', '0');
+      bubble.classList.remove('on');
+      resolve();
+    };
+    audio.onended = done;
+    audio.onerror = done;
+    ctx.resume().then(() => audio.play().catch(done));
+    tick();
+  });
+}
+
+function stopSpeaking() {
+  if (state.playing) { state.playing.pause(); state.playing = null; }
+}
+
+function optionButtons(animal, onPick) {
+  const box = $('answers');
+  box.innerHTML = '';
+  const others = state.rounds.filter((item) => item.id !== animal.id);
+  const picks = [animal, others[state.index % others.length], others[(state.index + 2) % others.length]]
+    .sort(() => Math.random() - 0.5);
+  for (const pick of picks) {
+    const button = document.createElement('button');
+    button.className = 'answer';
+    button.dataset.id = pick.id;
+    button.innerHTML = `<svg viewBox="0 0 64 64"><use href="#${pick.id}"></use></svg>`;
+    button.addEventListener('click', () => onPick(pick, button));
+    box.append(button);
+  }
+  const help = document.createElement('button');
+  help.className = 'help';
+  help.textContent = '?';
+  help.setAttribute('aria-label', 'תרגום');
+  help.addEventListener('click', () => onPick(null, help));
+  box.append(help);
+}
+
+async function round(index) {
+  state.index = index;
+  state.helpedThisRound = false;
+  const animal = state.rounds[index];
+  $('answers').innerHTML = '';
+  await speak('pip', `en_${animal.id}_clue`);
+  if (state.index !== index) return;
+  optionButtons(animal, async (pick, button) => {
+    if (state.busy) return;
+    state.busy = true;
+    stopSpeaking();
+    if (pick === null) {
+      // Help: Nili says the clue in Hebrew, then Pipkin says it once more in English.
+      state.helped += 1;
+      state.helpedThisRound = true;
+      await speak('nili', `he_${animal.id}`);
+      await speak('pip', `en_${animal.id}_hint`);
+      state.busy = false;
+      return;
+    }
+    if (pick.id === animal.id) {
+      if (!state.helpedThisRound) state.firstTry += 1;
+      state.used.push(animal.word);
+      button.classList.add('right');
+      await speak('pip', `en_${animal.id}_recast`);
+      showReveal(animal);
+      state.busy = false;
+      return;
+    }
+    button.classList.add('wrong');
+    await speak('pip', 'en_wrong');
+    button.classList.remove('wrong');
+    state.busy = false;
+  });
+}
+
+function showReveal(animal) {
+  $('revealArt').innerHTML = `<use href="#${animal.id}"></use>`;
+  $('revealWord').textContent = animal.word;
+  $('reveal').classList.add('on');
+  setTimeout(() => {
+    $('reveal').classList.remove('on');
+    if (state.index + 1 < state.rounds.length) round(state.index + 1);
+    else finish();
+  }, 2400);
+}
+
+async function finish() {
+  $('answers').innerHTML = '';
+  await speak('pip', 'en_outro');
+  const list = $('summaryList');
+  list.innerHTML = '';
+  for (const word of state.used) {
+    const item = document.createElement('li');
+    item.textContent = word;
+    list.append(item);
+  }
+  $('summaryNote').textContent = state.used.length === state.rounds.length
+    ? (state.firstTry === state.rounds.length ? 'כל חמשת הניחושים נכונים, בלי עזרה.' : `כל חמשת הניחושים נכונים. בעזרת תרגום ב-${state.helped} סיבובים.`)
+    : 'המשחק נעצר לפני הסוף.';
+  $('summary').classList.add('on');
+}
+
+async function start() {
+  $('start').classList.add('gone');
+  if (!state.rounds.length) {
+    const script = await fetch('/lesson.json').then((response) => response.json());
+    state.rounds = script.animals;
+  }
+  await speak('pip', 'en_intro');
+  await round(0);
+}
+
+$('startButton').addEventListener('click', start);
+$('again').addEventListener('click', () => {
+  state.index = 0; state.firstTry = 0; state.helped = 0; state.used = [];
+  $('summary').classList.remove('on');
+  start();
+});
+window.lessonState = state;

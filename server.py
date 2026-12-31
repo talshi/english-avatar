@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
 
 import freechat
+import voice
 import scenes
 import ache_scene
 import day_scene
@@ -116,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == '/api/config':
             return self.send_json(200, {'mode': 'mock' if self.server.mock else 'voice'})
-        page = {'/': 'index.html', '/shop': 'shop.html', '/practice': 'practice.html', '/colors': 'practice.html', '/revisit': 'practice.html', '/toyshop': 'practice.html', '/putaway': 'practice.html', '/birthday': 'practice.html', '/zoo': 'practice.html', '/park': 'practice.html', '/cafe': 'scene.html', '/weather': 'scene.html', '/map': 'scene.html', '/ache': 'scene.html', '/trip': 'scene.html', '/invite': 'scene.html', '/day': 'scene.html', '/freechat': 'freechat.html', '/picnic': 'index.html'}.get(url.path, url.path.lstrip('/'))
+        page = {'/': 'index.html', '/shop': 'shop.html', '/practice': 'practice.html', '/colors': 'practice.html', '/revisit': 'practice.html', '/toyshop': 'practice.html', '/putaway': 'practice.html', '/birthday': 'practice.html', '/zoo': 'practice.html', '/park': 'practice.html', '/cafe': 'scene.html', '/weather': 'scene.html', '/map': 'scene.html', '/ache': 'scene.html', '/trip': 'scene.html', '/invite': 'scene.html', '/day': 'scene.html', '/freechat': 'freechat.html', '/lesson': 'lesson.html', '/picnic': 'index.html'}.get(url.path, url.path.lstrip('/'))
         path = (WEB / page).resolve()
         if not path.is_relative_to(WEB) or path.suffix not in FILE_TYPES or not path.is_file():
             return self.send_json(404, {'error': 'not found'})
@@ -288,11 +289,15 @@ class Handler(BaseHTTPRequestHandler):
     def speak_clip(self, text: str):
         if self.server.piper is not None:
             import numpy as np
-            chunks = list(self.server.piper.synthesize(text))
+            from piper import SynthesisConfig
+            length_scale = 1.0 / max(0.4, self.server.speech_speed)
+            chunks = list(self.server.piper.synthesize(text, syn_config=SynthesisConfig(length_scale=length_scale)))
             audio = np.concatenate([np.frombuffer(chunk.audio_int16_bytes, dtype='<i2').astype('float32') / 32768.0
                                     for chunk in chunks])
-            return encode_wav(audio, chunks[0].sample_rate)
-        samples, rate = self.server.kokoro.create(text, voice='af_heart', speed=0.94, lang='en-us')
+            audio, rate = voice.pitch_shift(audio, chunks[0].sample_rate, self.server.speech_pitch)
+            return encode_wav(audio, rate)
+        samples, rate = self.server.kokoro.create(text, voice='af_heart', speed=self.server.speech_speed, lang='en-us')
+        samples, rate = voice.pitch_shift(samples, rate, self.server.speech_pitch)
         return encode_wav(samples, rate)
 
     def pipelined_turn(self, chat, child, topic, started, stt_ms, gate_ms):
@@ -489,6 +494,10 @@ def main():
     parser.add_argument('--turn-log', action='store_true', help='Print each free-conversation turn in this terminal. Nothing is written to disk.')
     parser.add_argument('--kokoro-model', type=Path, help='Kokoro ONNX model for speaking free-conversation replies.')
     parser.add_argument('--kokoro-voices', type=Path, help='Kokoro voices file.')
+    parser.add_argument('--speech-pitch', type=float, default=3.0, metavar='SEMITONES',
+                        help='Raise the spoken reply by this many semitones so the character sounds small (default 3).')
+    parser.add_argument('--speech-speed', type=float, default=0.94, metavar='RATE',
+                        help='Speaking rate for the reply; lower is slower (default 0.94).')
     parser.add_argument('--tts-piper-model', type=Path, help='Speak with a local Piper voice (.onnx with its .json beside it) instead of Kokoro.')
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8765)
@@ -518,6 +527,8 @@ def main():
     server.free_chats, server.turn_log, server.free_model = {}, args.turn_log, args.free_model
     server.kokoro = None
     server.piper = None
+    server.speech_pitch = 0.0
+    server.speech_speed = 0.94
     port = server.server_port
     server.hosts = {f'{args.host}:{port}'}
     if address.is_loopback:
@@ -541,6 +552,8 @@ def main():
         set_name_prompt(args.child_name)
         freechat.set_child_name(args.child_name)
         print(f'[name] the child is called {args.child_name}; the recognizer and the model get it', flush=True)
+    server.speech_pitch = args.speech_pitch
+    server.speech_speed = args.speech_speed
     if args.tts_piper_model:
         from piper import PiperVoice
         server.piper = PiperVoice.load(str(args.tts_piper_model))
@@ -557,7 +570,7 @@ def main():
         # Speak once now, so the first real turn is not paying for the cold start.
         warm_started = time.perf_counter()
         try:
-            server.kokoro.create('Hello!', voice='af_heart', speed=0.94, lang='en-us')
+            server.kokoro.create('Hello!', voice='af_heart', speed=args.speech_speed, lang='en-us')
         except Exception:
             pass
         import onnxruntime as rt

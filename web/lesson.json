@@ -1,6 +1,6 @@
 {
   "intro_en": "Let's play a guessing game! I will describe an animal. You guess which one. Ready?",
-  "intro_he": "בואו נשחק במשחק ניחושים! אני מתאר חיה, ואתם מנחשים איזו. מוכנים?",
+  "intro_he": "בּוֹאוּ נְשַׂחֵק בְּמִשְׂחַק נִחוּשִׁים! אֲנִי מְתָאֵר חַיָּה, וְאַתֶּם מְנַחֲשִׁים אֵיזוֹ. מוּכָנִים?",
   "wrong_en": "Hmm, not this one. Try again!",
   "outro_en": "What a good game! You learned five new words today.",
   "animals": [
@@ -9,7 +9,7 @@
       "word": "cat",
       "he": "חתול",
       "clue_en": "I am soft and I say meow. Who am I?",
-      "clue_he": "אני רך וחם, ואני אומר מיאו. מי אני?",
+      "clue_he": "אֲנִי רַךְ וְחַם, וַאֲנִי אוֹמֵר מִיָּאוּ. מִי אֲנִי?",
       "hint_en": "Listen again. I say meow!",
       "recast_en": "Yes! A cat. You found the cat!"
     },
@@ -18,7 +18,7 @@
       "word": "dog",
       "he": "כלב",
       "clue_en": "I wag my tail and I say woof. Who am I?",
-      "clue_he": "אני מכשכש בזנב ואומר הב הב. מי אני?",
+      "clue_he": "אֲנִי מְכַשְׁכֵּשׁ בַּזָּנָב וְאוֹמֵר הַב הַב. מִי אֲנִי?",
       "hint_en": "Listen again. I say woof!",
       "recast_en": "Yes! A dog. You found the dog!"
     },
@@ -27,7 +27,7 @@
       "word": "fish",
       "he": "דג",
       "clue_en": "I swim in the water and I have no legs. Who am I?",
-      "clue_he": "אני שוחה במים ואין לי רגליים. מי אני?",
+      "clue_he": "אֲנִי שׂוֹחֶה בַּמַּיִם וְאֵין לִי רַגְלַיִם. מִי אֲנִי?",
       "hint_en": "Listen again. I swim in the water!",
       "recast_en": "Yes! A fish. You found the fish!"
     },
@@ -36,7 +36,7 @@
       "word": "rabbit",
       "he": "ארנב",
       "clue_en": "I have long ears and I hop, hop, hop. Who am I?",
-      "clue_he": "יש לי אוזניים ארוכות ואני מקפץ. מי אני?",
+      "clue_he": "יֵשׁ לִי אׇזְנַיִם אֲרֻכּוֹת וַאֲנִי מְקַפֵּץ. מִי אֲנִי?",
       "hint_en": "Listen again. I hop, hop, hop!",
       "recast_en": "Yes! A rabbit. You found the rabbit!"
     },
@@ -45,7 +45,7 @@
       "word": "bird",
       "he": "ציפור",
       "clue_en": "I have two wings and I sing in a tree. Who am I?",
-      "clue_he": "יש לי שתי כנפיים ואני שר על העץ. מי אני?",
+      "clue_he": "יֵשׁ לִי שְׁתֵּי כְּנָפַיִם וַאֲנִי שָׁר עַל הָעֵץ. מִי אֲנִי?",
       "hint_en": "Listen again. I sing in a tree!",
       "recast_en": "Yes! A bird. You found the bird!"
     }

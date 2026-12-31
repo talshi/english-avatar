@@ -12,7 +12,12 @@ import json
 import wave
 from pathlib import Path
 
+import sys
+
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import voice
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'web' / 'audio' / 'lesson'
@@ -30,6 +35,10 @@ def main():
     parser.add_argument('--kokoro-model', type=Path, required=True)
     parser.add_argument('--kokoro-voices', type=Path, required=True)
     parser.add_argument('--hila', action='store_true', help='Also make the Hebrew lines with the Hila voice.')
+    parser.add_argument('--pitch', type=float, default=3.0, metavar='SEMITONES',
+                        help='Raise both voices by this many semitones, so they sound like small characters (default 3).')
+    parser.add_argument('--speed', type=float, default=0.94, metavar='RATE',
+                        help='Kokoro speaking rate; lower is slower (default 0.94).')
     args = parser.parse_args()
     lines = json.loads((ROOT / 'web' / 'lesson.json').read_text(encoding='utf-8'))
     OUT.mkdir(parents=True, exist_ok=True)
@@ -37,7 +46,7 @@ def main():
 
     from kokoro_onnx import Kokoro
     kokoro = Kokoro(str(args.kokoro_model), str(args.kokoro_voices))
-    kokoro.create('Hello!', voice='af_heart', speed=0.94, lang='en-us')
+    kokoro.create('Hello!', voice='af_heart', speed=args.speed, lang='en-us')
 
     english = {'intro': lines['intro_en'], 'wrong': lines['wrong_en'], 'outro': lines['outro_en']}
     for animal in lines['animals']:
@@ -45,7 +54,8 @@ def main():
         english[f"{animal['id']}_hint"] = animal['hint_en']
         english[f"{animal['id']}_recast"] = animal['recast_en']
     for key, text in english.items():
-        samples, rate = kokoro.create(text, voice='af_heart', speed=0.94, lang='en-us')
+        samples, rate = kokoro.create(text, voice='af_heart', speed=args.speed, lang='en-us')
+        samples, rate = voice.pitch_shift(samples, rate, args.pitch)
         write_wav(OUT / f'en_{key}.wav', samples, rate)
         manifest[f'en_{key}'] = round(len(samples) / rate, 3)
 
@@ -64,7 +74,11 @@ def main():
                 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(mp3), '-ar', '24000', '-ac', '1', str(wav)], check=True)
                 mp3.unlink()
                 with wave.open(str(wav)) as opened:
-                    manifest[f'he_{key}'] = round(opened.getnframes() / opened.getframerate(), 3)
+                    rate = opened.getframerate()
+                    samples = np.frombuffer(opened.readframes(opened.getnframes()), dtype='<i2').astype(np.float32) / 32768.0
+                samples, rate = voice.pitch_shift(samples, rate, args.pitch)
+                write_wav(wav, samples, rate)
+                manifest[f'he_{key}'] = round(len(samples) / rate, 3)
 
         asyncio.run(hebrew())
 
