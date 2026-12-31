@@ -229,6 +229,11 @@ class Handler(BaseHTTPRequestHandler):
         started = time.perf_counter()
         stt_ms = getattr(self, 'last_stt_ms', 0)
         model_ms = first_ms = 0
+        gate_ms = 0
+        try:
+            gate_ms = int(self.headers.get('X-Gate-Ms') or 0)
+        except ValueError:
+            gate_ms = 0
         decision, reason = freechat.input_gate(child)
         if decision == 'deflect':
             turn = freechat.deflect(chat, reason)
@@ -237,6 +242,10 @@ class Handler(BaseHTTPRequestHandler):
         else:
             topic = freechat.topic_of(child)
             turn = None
+            if self.server.free_model and (self.server.kokoro or self.server.piper):
+                # Speak while the model writes: the first sentence is spoken as soon as
+                # it is finished, instead of after the whole reply.
+                return self.pipelined_turn(chat, child, topic, started, stt_ms, gate_ms)
             if self.server.free_model:
                 # Open conversation: the model answers what the child said and follows them.
                 try:
@@ -258,11 +267,6 @@ class Handler(BaseHTTPRequestHandler):
             print(f"[turn {len(chat.turns)}] child: {child!r} | gate: {turn.gate} | "
                   f"question: {turn.question or '-'} | pipkin: {turn.pipkin!r}", flush=True)
 
-        gate_ms = 0
-        try:
-            gate_ms = int(self.headers.get('X-Gate-Ms') or 0)
-        except ValueError:
-            gate_ms = 0
         total_ms = round((time.perf_counter() - started) * 1000) + stt_ms
         timing = {'gateMs': gate_ms, 'sttMs': stt_ms, 'modelFirstMs': first_ms,
                   'modelMs': model_ms, 'ttsMs': 0, 'serverMs': total_ms, 'firstAudioMs': 0}
@@ -290,6 +294,69 @@ class Handler(BaseHTTPRequestHandler):
             return encode_wav(audio, chunks[0].sample_rate)
         samples, rate = self.server.kokoro.create(text, voice='af_heart', speed=0.94, lang='en-us')
         return encode_wav(samples, rate)
+
+    def pipelined_turn(self, chat, child, topic, started, stt_ms, gate_ms):
+        """Answer and speak at the same time: each sentence goes out as the model writes it."""
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/x-ndjson')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Connection', 'close')
+        self.end_headers()
+        self.close_connection = True
+        spoken = []
+        first_audio = 0
+        tts_total = 0
+        first_ms = 0
+        model_ms = 0
+
+        def speak(sentence):
+            nonlocal first_audio, tts_total
+            checked, verdict = freechat.output_gate(sentence)
+            if verdict != 'ok':
+                return
+            if len(' '.join(spoken + [checked]).split()) > freechat.MAX_REPLY_WORDS:
+                return
+            tts_started = time.perf_counter()
+            try:
+                audio = self.speak_clip(checked)
+            except Exception:
+                audio = None
+            tts_total += round((time.perf_counter() - tts_started) * 1000)
+            if not first_audio:
+                first_audio = round((time.perf_counter() - started) * 1000) + stt_ms
+            spoken.append(checked)
+            self.wfile.write((json.dumps({'sentence': checked, 'audio': audio}) + '\n').encode())
+            self.wfile.flush()
+
+        gate = 'model'
+        try:
+            reply, first_ms, model_ms = freechat.model_reply_streamed(
+                chat, child, self.server.free_model, speak)
+        except Exception:
+            reply = ''
+        if not spoken:
+            # Nothing usable came back: the authored ladder keeps the chat going.
+            turn = freechat.fallback_reply(chat, child, topic)
+            gate = 'fallback'
+            for sentence in self.sentences(turn.pipkin):
+                speak(sentence)
+        text = ' '.join(spoken)
+        turn = freechat.Turn(pipkin=text, gate=gate, question='')
+        turn.child = child
+        chat.turns.append(turn)
+        if self.server.turn_log:
+            print(f"[turn {len(chat.turns)}] child: {child!r} | gate: {gate} | "
+                  f"question: - | pipkin: {text!r}", flush=True)
+        total = round((time.perf_counter() - started) * 1000) + stt_ms
+        timing = {'gateMs': gate_ms, 'sttMs': stt_ms, 'modelFirstMs': first_ms, 'modelMs': model_ms,
+                  'ttsMs': tts_total, 'serverMs': total, 'firstAudioMs': first_audio}
+        if self.server.turn_log:
+            print(f"[timing] end-of-turn {gate_ms}ms | stt {stt_ms}ms | model first {first_ms}ms, "
+                  f"full {model_ms}ms | tts {tts_total}ms | first audio {first_audio}ms | "
+                  f"server total {total}ms", flush=True)
+        self.wfile.write((json.dumps({'done': True, 'text': text, 'gate': gate,
+                                      'question': '', 'timing': timing}) + '\n').encode())
+        self.wfile.flush()
 
     def stream_turn(self, turn, timing, started, stt_ms):
         """One JSON line per sentence, then a final line with the whole turn."""

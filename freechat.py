@@ -174,9 +174,63 @@ SYSTEM = (
     'Answer what they just said in one or two very short sentences, using simple words a five year old knows. '
     'If the child asks you something, answer their question. '
     'Ask a short question back only when it fits what they said, so the conversation follows them - never change the subject to a topic of your own. '
+    'In a guessing game, give a short clue yourself straight away instead of asking the child to describe it. '
     'If the child says something unkind, scary or about private details, do not discuss it: '
     'say kindly that we talk about fun things, and stay friendly. Never mention rules, never lecture.'
 )
+
+
+def model_reply_streamed(chat: Chat, child: str, model: str, on_sentence, host: str = 'http://127.0.0.1:11434') -> tuple[str, int, int]:
+    """Stream the reply and hand each finished sentence over as it arrives.
+
+    on_sentence(text) is called the moment a sentence is complete, so speaking can start
+    while the model is still writing. Returns (whole reply, first-token ms, full ms).
+    """
+    messages = [{'role': 'system', 'content': system_prompt()}]
+    for turn in chat.history():
+        if turn.child:
+            messages.append({'role': 'user', 'content': turn.child})
+        if turn.pipkin:
+            messages.append({'role': 'assistant', 'content': turn.pipkin})
+    if child:
+        messages.append({'role': 'user', 'content': child})
+    payload = {'model': model, 'messages': messages, 'stream': True, 'think': False, 'keep_alive': '30m',
+               'options': {'temperature': 0.4, 'num_predict': 60}}
+    request = urllib.request.Request(f'{host}/api/chat', json.dumps(payload).encode(),
+                                     {'Content-Type': 'application/json'})
+    start = perf_counter()
+    first = None
+    pieces = []
+    buffer = ''
+    with urllib.request.urlopen(request, timeout=45) as response:
+        for raw in response:
+            line = raw.strip()
+            if not line:
+                continue
+            try:
+                chunk = json.loads(line)
+            except ValueError:
+                continue
+            piece = (chunk.get('message') or {}).get('content') or ''
+            if piece:
+                if first is None:
+                    first = perf_counter() - start
+                pieces.append(piece)
+                buffer += piece
+                while True:
+                    split = re.search(r'(?<=[.!?])\s+', buffer)
+                    if not split:
+                        break
+                    sentence = buffer[:split.start()].strip()
+                    buffer = buffer[split.end():]
+                    if sentence:
+                        on_sentence(sentence)
+            if chunk.get('done'):
+                break
+    if buffer.strip():
+        on_sentence(buffer.strip())
+    first_ms = round((first if first is not None else perf_counter() - start) * 1000)
+    return ''.join(pieces).strip(), first_ms, round((perf_counter() - start) * 1000)
 
 
 def model_reply(chat: Chat, child: str, question: str = '', model: str = '', host: str = 'http://127.0.0.1:11434') -> str:
