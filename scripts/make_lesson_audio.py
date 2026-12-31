@@ -46,7 +46,7 @@ def main():
 
     from kokoro_onnx import Kokoro
     kokoro = Kokoro(str(args.kokoro_model), str(args.kokoro_voices))
-    kokoro.create('Hello!', voice='af_heart', speed=args.speed, lang='en-us')
+    kokoro.create('Hello!', voice='af_heart', speed=voice.engine_speed(args.speed, args.pitch), lang='en-us')
 
     english = {'intro': lines['intro_en'], 'wrong': lines['wrong_en'], 'outro': lines['outro_en']}
     for animal in lines['animals']:
@@ -54,8 +54,9 @@ def main():
         english[f"{animal['id']}_hint"] = animal['hint_en']
         english[f"{animal['id']}_recast"] = animal['recast_en']
     for key, text in english.items():
-        samples, rate = kokoro.create(text, voice='af_heart', speed=args.speed, lang='en-us')
-        samples, rate = voice.pitch_shift(samples, rate, args.pitch)
+        speed = voice.engine_speed(args.speed, args.pitch)
+        samples, rate = kokoro.create(text, voice='af_heart', speed=speed, lang='en-us')
+        samples, rate = voice.pitch_resample(samples, rate, args.pitch)
         write_wav(OUT / f'en_{key}.wav', samples, rate)
         manifest[f'en_{key}'] = round(len(samples) / rate, 3)
 
@@ -68,17 +69,17 @@ def main():
                 pairs[animal['id']] = animal['clue_he']
             for key, text in pairs.items():
                 mp3 = OUT / f'he_{key}.mp3'
-                await edge_tts.Communicate(text, VOICE).save(str(mp3))
+                # Hila does its own pace and pitch, so nothing is processed afterwards.
+                rate_percent = round((args.speed - 1) * 100)
+                pitch_hz = round(55 * (voice.factor_for(args.pitch) - 1))
+                await edge_tts.Communicate(text, VOICE, rate=f'{rate_percent:+d}%',
+                                           pitch=f'{pitch_hz:+d}Hz').save(str(mp3))
                 import subprocess
                 wav = OUT / f'he_{key}.wav'
                 subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(mp3), '-ar', '24000', '-ac', '1', str(wav)], check=True)
                 mp3.unlink()
                 with wave.open(str(wav)) as opened:
-                    rate = opened.getframerate()
-                    samples = np.frombuffer(opened.readframes(opened.getnframes()), dtype='<i2').astype(np.float32) / 32768.0
-                samples, rate = voice.pitch_shift(samples, rate, args.pitch)
-                write_wav(wav, samples, rate)
-                manifest[f'he_{key}'] = round(len(samples) / rate, 3)
+                    manifest[f'he_{key}'] = round(opened.getnframes() / opened.getframerate(), 3)
 
         asyncio.run(hebrew())
 

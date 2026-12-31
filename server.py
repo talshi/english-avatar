@@ -290,14 +290,16 @@ class Handler(BaseHTTPRequestHandler):
         if self.server.piper is not None:
             import numpy as np
             from piper import SynthesisConfig
-            length_scale = 1.0 / max(0.4, self.server.speech_speed)
+            length_scale = voice.engine_length_scale(self.server.speech_speed, self.server.speech_pitch)
             chunks = list(self.server.piper.synthesize(text, syn_config=SynthesisConfig(length_scale=length_scale)))
             audio = np.concatenate([np.frombuffer(chunk.audio_int16_bytes, dtype='<i2').astype('float32') / 32768.0
                                     for chunk in chunks])
-            audio, rate = voice.pitch_shift(audio, chunks[0].sample_rate, self.server.speech_pitch)
+            audio, rate = voice.pitch_resample(audio, chunks[0].sample_rate, self.server.speech_pitch)
             return encode_wav(audio, rate)
-        samples, rate = self.server.kokoro.create(text, voice='af_heart', speed=self.server.speech_speed, lang='en-us')
-        samples, rate = voice.pitch_shift(samples, rate, self.server.speech_pitch)
+        # The engine does the pace, the resampling does the pitch: no audio is stretched.
+        speed = voice.engine_speed(self.server.speech_speed, self.server.speech_pitch)
+        samples, rate = self.server.kokoro.create(text, voice='af_heart', speed=speed, lang='en-us')
+        samples, rate = voice.pitch_resample(samples, rate, self.server.speech_pitch)
         return encode_wav(samples, rate)
 
     def pipelined_turn(self, chat, child, topic, started, stt_ms, gate_ms):

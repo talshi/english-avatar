@@ -1,55 +1,41 @@
-"""Small voice helpers shared by the app and the audio build script.
+"""Pitch and pace for the two voices.
 
-A pitch shift makes the adult voices sound like small characters. The audio is
-resampled to raise the pitch, then stretched back to its original length with an
-overlap-add pass, so nothing is sped up and the words stay where they were.
+A small character needs a higher voice, but post-processing audio is what makes a
+voice sound robotic. So the pitch comes from resampling (which is exact) and the pace
+comes from the voice engine's own speed setting, which is clean. Together they give
+a higher voice at the pace we ask for, with no stretching of the audio at all.
+
+    samples, rate = pitch_resample(samples, rate, 3)      # higher, and shorter
+    samples, rate = engine(samples, speed=pace / factor)  # the engine slows it back
 """
 import numpy as np
 
 
-def pitch_shift(samples: np.ndarray, rate: int, semitones: float) -> tuple[np.ndarray, int]:
-    """Return (samples, rate) with the pitch raised by `semitones` and the same length."""
+def factor_for(semitones: float) -> float:
+    """The resampling factor for a pitch change in semitones."""
+    return 2 ** (semitones / 12)
+
+
+def pitch_resample(samples: np.ndarray, rate: int, semitones: float) -> tuple[np.ndarray, int]:
+    """Raise the pitch by resampling. The audio gets shorter by the same factor."""
     if not semitones:
         return samples, rate
-    factor = 2 ** (semitones / 12)
-    raised = _resample(samples, 1 / factor)          # shorter, higher
-    stretched = _stretch(raised, factor)             # back to the original length
-    return stretched.astype(np.float32), rate
+    factor = factor_for(semitones)
+    return _resample(samples, factor).astype(np.float32), rate
 
 
-def _resample(samples: np.ndarray, step: float) -> np.ndarray:
-    count = int(len(samples) * step)
+def engine_speed(pace: float, semitones: float) -> float:
+    """The speed to ask the voice engine for, so that after resampling the pace is `pace`."""
+    return pace / factor_for(semitones)
+
+
+def engine_length_scale(pace: float, semitones: float) -> float:
+    """Piper's length scale for the same result: higher is slower."""
+    return factor_for(semitones) / pace
+
+
+def _resample(samples: np.ndarray, factor: float) -> np.ndarray:
+    count = int(len(samples) / factor)
     if count < 2:
         return samples.copy()
-    return np.interp(np.arange(count) * (1 / step), np.arange(len(samples)), samples).astype(np.float32)
-
-
-def _stretch(samples: np.ndarray, factor: float, frame: int = 1024, hop: int = 256) -> np.ndarray:
-    """Overlap-add time stretch: read the input a little faster and cross-fade the frames."""
-    target = int(len(samples) * factor)
-    out = np.zeros(target + frame, dtype=np.float32)
-    window = np.hanning(frame).astype(np.float32)
-    read = 0.0
-    write = 0
-    while write < target:
-        start = int(read)
-        chunk = samples[start:start + frame]
-        if len(chunk) < frame:
-            chunk = np.pad(chunk, (0, frame - len(chunk)))
-        out[write:write + frame] += chunk * window
-        # search a small range for the best continuation, which keeps the phase sane
-        if write + frame < target:
-            best, best_score = 0, -1.0
-            tail = out[write + hop:write + hop + hop]
-            for shift in range(-48, 49, 8):
-                probe = samples[start + frame + shift:start + frame + shift + hop]
-                if len(probe) < hop:
-                    continue
-                score = float(np.dot(tail, probe))
-                if score > best_score:
-                    best, best_score = shift, score
-            read += hop + best
-        else:
-            read += hop
-        write += hop
-    return out[:target]
+    return np.interp(np.arange(count) * factor, np.arange(len(samples)), samples)
