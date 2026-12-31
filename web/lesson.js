@@ -35,9 +35,9 @@ function focusOn(who) {
 
 function mouthShape(mouth, v) {
   if (v < 0.07) { mouth.setAttribute('opacity', '0'); mouth.setAttribute('transform', 'scale(1 0.1)'); }
-  else if (v < 0.3) { mouth.setAttribute('opacity', '1'); mouth.setAttribute('transform', 'scale(0.75 0.55)'); }
-  else if (v < 0.6) { mouth.setAttribute('opacity', '1'); mouth.setAttribute('transform', 'scale(0.95 0.85)'); }
-  else { mouth.setAttribute('opacity', '1'); mouth.setAttribute('transform', 'scale(1.25 1.15)'); }
+  else if (v < 0.3) { mouth.setAttribute('opacity', '1'); mouth.setAttribute('transform', 'scale(0.65 0.5)'); }
+  else if (v < 0.6) { mouth.setAttribute('opacity', '1'); mouth.setAttribute('transform', 'scale(0.85 0.8)'); }
+  else { mouth.setAttribute('opacity', '1'); mouth.setAttribute('transform', 'scale(1.05 1)'); }
 }
 
 /* Play one pre-generated line and move that character's mouth with the sound. */
