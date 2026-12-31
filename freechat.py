@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import re
 import urllib.request
+from time import perf_counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -174,10 +175,41 @@ def model_reply(chat: Chat, child: str, question: str = '', model: str = '', hos
     # The child's current sentence is not in the history yet: it is the last thing said.
     if child:
         messages.append({'role': 'user', 'content': child})
-    payload = {'model': model, 'messages': messages, 'stream': False, 'think': False, 'keep_alive': '10m',
+    return model_reply_timed(chat, child, model, host)[0]
+
+
+def model_reply_timed(chat: Chat, child: str, model: str, host: str = 'http://127.0.0.1:11434') -> tuple[str, int]:
+    """Return (reply, milliseconds until the first token). The reply is streamed so the
+    first-token time is measurable, and the model is kept warm between turns."""
+    messages = [{'role': 'system', 'content': SYSTEM}]
+    for turn in chat.history():
+        if turn.child:
+            messages.append({'role': 'user', 'content': turn.child})
+        if turn.pipkin:
+            messages.append({'role': 'assistant', 'content': turn.pipkin})
+    if child:
+        messages.append({'role': 'user', 'content': child})
+    payload = {'model': model, 'messages': messages, 'stream': True, 'think': False, 'keep_alive': '30m',
                'options': {'temperature': 0.4, 'num_predict': 60}}
     request = urllib.request.Request(f'{host}/api/chat', json.dumps(payload).encode(),
                                      {'Content-Type': 'application/json'})
+    start = perf_counter()
+    first = None
+    pieces = []
     with urllib.request.urlopen(request, timeout=45) as response:
-        data = json.loads(response.read())
-    return (data.get('message') or {}).get('content', '')
+        for raw in response:
+            line = raw.strip()
+            if not line:
+                continue
+            try:
+                chunk = json.loads(line)
+            except ValueError:
+                continue
+            piece = (chunk.get('message') or {}).get('content') or ''
+            if piece:
+                if first is None:
+                    first = perf_counter() - start
+                pieces.append(piece)
+            if chunk.get('done'):
+                break
+    return ''.join(pieces).strip(), round((first if first is not None else perf_counter() - start) * 1000)

@@ -21,8 +21,9 @@ export class HandsFree {
       node.port.onmessage = ({data}) => {
         const frames = this.gate?.push(data);
         if (!frames) return;
+        const quietMs = this.gate?.quietMs || 0;
         this.disarm();
-        onTurn(frames, context.sampleRate);
+        onTurn(frames, context.sampleRate, quietMs);
       };
       stream.getAudioTracks().forEach(track => track.addEventListener('ended', () => {
         if (this.connection?.stream === stream) { this.close(); onLost(); }

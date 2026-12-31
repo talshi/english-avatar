@@ -5,6 +5,7 @@ import json
 import math
 import re
 import ssl
+import time
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -205,12 +206,17 @@ class Handler(BaseHTTPRequestHandler):
                 if math.sqrt(float(np.mean(pcm * pcm))) < 0.001:
                     return self.send_json(200, {'text': '', 'gate': 'unclear', 'audio': None,
                                                 'question': '', 'spoken': freechat.OPENERS['day']})
-                child = transcribe(self.server.whisper, pcm).text
+                outcome = transcribe(self.server.whisper, pcm)
+                child = outcome.text
+                self.last_stt_ms = outcome.ms
             except Exception:
                 return self.send_json(503, {'error': 'voice service unavailable'})
             finally:
                 self.server.slot.release()
 
+        started = time.perf_counter()
+        stt_ms = getattr(self, 'last_stt_ms', 0)
+        model_ms = first_ms = 0
         decision, reason = freechat.input_gate(child)
         if decision == 'deflect':
             turn = freechat.deflect(chat, reason)
@@ -222,7 +228,9 @@ class Handler(BaseHTTPRequestHandler):
             if self.server.free_model:
                 # Open conversation: the model answers what the child said and follows them.
                 try:
-                    reply = freechat.model_reply(chat, child, '', self.server.free_model)
+                    model_started = time.perf_counter()
+                    reply, first_ms = freechat.model_reply_timed(chat, child, self.server.free_model)
+                    model_ms = round((time.perf_counter() - model_started) * 1000)
                     text, verdict = freechat.output_gate(reply)
                     if verdict == 'ok':
                         turn = freechat.Turn(pipkin=text, gate='model', question='')
@@ -239,9 +247,12 @@ class Handler(BaseHTTPRequestHandler):
                   f"question: {turn.question or '-'} | pipkin: {turn.pipkin!r}", flush=True)
 
         audio = None
+        tts_ms = 0
         if self.server.kokoro:
             try:
+                tts_started = time.perf_counter()
                 samples, rate = self.server.kokoro.create(turn.pipkin, voice='af_heart', speed=0.94, lang='en-us')
+                tts_ms = round((time.perf_counter() - tts_started) * 1000)
                 import io
                 import wave
                 buffer = io.BytesIO()
@@ -252,8 +263,19 @@ class Handler(BaseHTTPRequestHandler):
                 audio = base64.b64encode(buffer.getvalue()).decode()
             except Exception:
                 audio = None
+        gate_ms = 0
+        try:
+            gate_ms = int(self.headers.get('X-Gate-Ms') or 0)
+        except ValueError:
+            gate_ms = 0
+        total_ms = round((time.perf_counter() - started) * 1000) + stt_ms
+        if self.server.turn_log:
+            print(f"[timing] end-of-turn {gate_ms}ms | stt {stt_ms}ms | model first {first_ms}ms, "
+                  f"full {model_ms}ms | tts {tts_ms}ms | server total {total_ms}ms", flush=True)
         self.send_json(200, {'text': turn.pipkin, 'gate': turn.gate, 'question': turn.question,
-                             'heard': child, 'audio': audio})
+                             'heard': child, 'audio': audio,
+                             'timing': {'gateMs': gate_ms, 'sttMs': stt_ms, 'modelFirstMs': first_ms,
+                                        'modelMs': model_ms, 'ttsMs': tts_ms, 'serverMs': total_ms}})
 
     def scene_turn(self):
         """One turn inside an authored scene: hear the child, decide what they meant."""

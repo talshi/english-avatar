@@ -30,7 +30,14 @@ class Stub(BaseHTTPRequestHandler):
         size = int(self.headers.get('Content-Length', '0'))
         payload = json.loads(self.rfile.read(size) or b'{}')
         seen.append(payload)
-        body = json.dumps({'message': {'role': 'assistant', 'content': reply_box['text']}}).encode()
+        payload_text = reply_box['text']
+        if payload.get('stream'):
+            lines = [json.dumps({'message': {'role': 'assistant', 'content': payload_text[i:i + 8]}, 'done': False})
+                     for i in range(0, len(payload_text), 8)]
+            lines.append(json.dumps({'message': {'role': 'assistant', 'content': ''}, 'done': True}))
+            body = ('\n'.join(lines) + '\n').encode()
+        else:
+            body = json.dumps({'message': {'role': 'assistant', 'content': payload_text}}).encode()
         self.send_response(200)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(body)))

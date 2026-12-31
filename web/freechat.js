@@ -148,13 +148,13 @@ async function openHandsFree() {
   view.handsOpening = attempt;
   render();
   try {
-    return await view.hands.open((frames, rate) => {
+    return await view.hands.open((frames, rate, quietMs) => {
       const interrupt = view.phase === 'speaking' && view.bargeIn;
       if ((view.phase === 'ready' || interrupt) && view.hands.active && !document.hidden) {
         if (interrupt) stopSpeaking();
         micBar(false);
         view.phase = 'thinking'; render();
-        framesToPcm(frames, rate).then((pcm) => turn(pcm, { 'Content-Type': 'application/octet-stream' }));
+        framesToPcm(frames, rate).then((pcm) => turn(pcm, { 'Content-Type': 'application/octet-stream', 'X-Gate-Ms': String(quietMs || 0) }));
       }
     }, () => closeHandsFree('micPaused'));
   } catch {

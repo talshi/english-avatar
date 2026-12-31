@@ -24,6 +24,8 @@ export class VoiceActivity {
   flush() {
     if (this.finished || !this.frames || this.speech < 7) return null;
     this.finished = true;
+    this.quietMs = 0;
+    this.quietMs = this.quiet * 20;
     return this.frames.slice(0, this.frames.length - Math.max(0, this.quiet - 15));
   }
 
@@ -56,9 +58,10 @@ export class VoiceActivity {
     }
     this.frames.push(frame);
     if (voiced) { this.speech++; this.quiet = 0; } else this.quiet++;
-    if (this.quiet < 38 && this.frames.length < 395) return null;
+    if (this.quiet < 30 && this.frames.length < 395) return null;
     if (this.speech < 7) { this.reset(); return null; }
     this.finished = true;
+    this.quietMs = this.quiet * 20;
     return this.frames.slice(0, this.frames.length - Math.max(0, this.quiet - 15));
   }
 }

@@ -43,6 +43,8 @@ async function main() {
     // While the mic is open the button means "I am done", not "press and talk".
     const locale = await (await page.request.get(`${origin}/locale.js`)).text();
     const value = (key) => locale.match(new RegExp(`${key}: \\['([^']*)'`))[1];
+    await page.waitForFunction((expected) => document.getElementById('freeMain').innerText.trim() === expected,
+      value('doneSpeaking').trim(), { timeout: 30000 }).catch(() => {});
     const readyLabel = (await page.locator('#freeMain').innerText()).trim();
     assert.equal(readyLabel, value('doneSpeaking').trim(), 'the button still offers press-to-talk while the mic is open');
     assert.notEqual(readyLabel, value('talkButton').trim());
