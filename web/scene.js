@@ -220,19 +220,23 @@ async function micNeedsAsk() {
   return true;
 }
 
+/* Stop the mic and send what it heard: used by the Done tap and by the time cap. */
+async function finishTurn() {
+  const wav = await view.mic?.stop();
+  if (!wav) { view.phase = 'ready'; view.notice = 'didNotHear'; render(); return; }
+  const pcm = wav instanceof Blob ? await wav.arrayBuffer() : wav;
+  await send(pcm, { 'Content-Type': 'application/octet-stream' });
+}
+
 async function speak() {
   if (view.busy) return;
-  if (view.phase === 'listening') { view.mic?.stop(); return; }
+  if (view.phase === 'listening') { await finishTurn(); return; }
   if (await micNeedsAsk()) { view.askingMic = true; view.phase = 'ready'; render(); return; }
   try {
     const context = new AudioContext();
     view.mic ??= new Mic(context);
     view.phase = 'listening'; view.notice = ''; render();
-    await view.mic.start(async () => {
-      const wav = view.mic?.stop();
-      const pcm = wav instanceof Blob ? await wav.arrayBuffer() : wav;
-      await send(pcm, { 'Content-Type': 'application/octet-stream' });
-    }, () => render());
+    await view.mic.start(finishTurn, () => render());
   } catch {
     // No microphone: say so plainly and let the answer be typed.
     view.notice = 'sceneNoMic'; view.typed = true; view.micAsked = true; view.phase = 'ready'; render();

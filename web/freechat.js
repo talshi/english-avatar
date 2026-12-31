@@ -67,19 +67,23 @@ async function start() {
   await turn(JSON.stringify({ text: 'hello' }), { 'Content-Type': 'application/json' });
 }
 
+/* Stop the mic and send what it heard: used by the Done tap and by the time cap. */
+async function finishTurn() {
+  const wav = await view.mic?.stop();
+  if (!wav) { view.phase = 'ready'; view.notice = 'didNotHear'; render(); return; }
+  view.phase = 'thinking'; render();
+  const pcm = wav instanceof Blob ? await wav.arrayBuffer() : wav;
+  await turn(pcm, { 'Content-Type': 'application/octet-stream' });
+}
+
 async function speak() {
   if (view.busy) return;
-  if (view.phase === 'listening') { view.mic?.stop(); return; }
+  if (view.phase === 'listening') { await finishTurn(); return; }
   try {
     const context = new AudioContext();
     view.mic ??= new Mic(context);
     view.phase = 'listening'; view.notice = ''; render();
-    await view.mic.start(async () => {
-      const wav = view.mic?.stop();
-      view.phase = 'thinking'; render();
-      const pcm = wav instanceof Blob ? await wav.arrayBuffer() : wav;
-      await turn(pcm, { 'Content-Type': 'application/octet-stream' });
-    }, () => render());
+    await view.mic.start(finishTurn, () => render());
   } catch {
     // No microphone: say so plainly and let the answer be typed.
     view.notice = 'freeNoMic'; view.typed = true; view.phase = 'ready'; render();
