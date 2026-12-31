@@ -93,3 +93,10 @@ body[data-state=listening] .primary:not(:disabled):hover{background:#963f34}
 @media (prefers-reduced-motion: reduce) {
   .mic-bar span { animation: none; width: 100%; background: #b7c6a9; }
 }
+
+/* choosing how the child talks to Pipkin */
+.mic-mode-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px;
+  font-size: 13px; color: #5d6b52; }
+.mic-mode-row select { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 10px;
+  border: 1px solid #cfdcc0; background: #fffdf6; color: #3c4a33; }
+.mic-mode-row .mic-status { font-size: 12px; color: #6c7a61; }

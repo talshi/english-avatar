@@ -6,6 +6,7 @@ const dictionary = {
   micModeLabel: ['מַצַּב מִיקְרוֹפוֹן', 'Microphone mode'], micModePtt: ['לְחִיצָה לְדִבּוּר', 'Tap to talk'], micModeHands: ['שִׂיחָה בְּלִי לִלְחֹץ', 'Hands-free'],
   micModeNote: ['בְּמַצָּב בְּלִי לִלְחֹץ, הַמִּיקְרוֹפוֹן פָּתוּחַ רַק בִּזְמַן הַשִּׂיחָה.', 'Hands-free keeps the mic open only during this chat.'],
   micPause: ['לִסְגֹּר מִיקְרוֹפוֹן', 'Close mic'], micResume: ['לִפְתֹּחַ מִיקְרוֹפוֹן', 'Open mic'],
+  micModeLabel: ['אֵיךְ מְדַבְּרִים', 'How we talk'], micModePtt: ['לוֹחְצִים וּמְדַבְּרִים', 'Press and talk'], micModeHands: ['מִיקְרוֹפוֹן פָּתוּחַ', 'Open microphone'], micPaused: ['הַמִּיקְרוֹפוֹן נִסְגַּר. אֶפְשָׁר לִפְתֹּחַ אוֹתוֹ שׁוּב.', 'The mic closed. You can open it again.'],
   micLive: ['מִיקְרוֹפוֹן פָּתוּחַ', 'Mic open'], micOpening: ['פּוֹתֵחַ מִיקְרוֹפוֹן…', 'Opening mic…'],
   micPaused: ['הַמִּיקְרוֹפוֹן סָגוּר.', 'Mic is closed.'],
   autoReady: ['דַּבְּרוּ בְּאַנְגְּלִית. פִּיפְּקִין יַקְשִׁיב.', 'Speak in English. Pipkin is listening.'],

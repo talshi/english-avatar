@@ -4,14 +4,18 @@
 import { mountArt } from './art.js';
 import { localize, tr } from './locale.js';
 import { Mic } from './mic.js';
+import { HandsFree, framesToPcm } from './handsfree.js';
 
 const $ = (id) => document.getElementById(id);
 const stage = document.querySelector('.talk-stage');
 mountArt(stage);
 
 const session = `s-${Math.random().toString(36).slice(2, 10)}`;
-const view = { phase: 'intro', mode: '', mic: null, turns: 0, caption: '', notice: '', busy: false, typed: false };
+const view = { phase: 'intro', mode: '', mic: null, turns: 0, caption: '', notice: '', busy: false, typed: false,
+  micMode: 'ptt', hands: null, handsOpening: null, armTimer: null, idleTimer: null };
 let audioUrl = null;
+try { if (localStorage.getItem('pocket-english:mic-mode') === 'handsfree') view.micMode = 'handsfree'; } catch {}
+const automatic = () => view.micMode === 'handsfree';
 
 function render() {
   const speaking = view.phase === 'speaking';
@@ -24,6 +28,10 @@ function render() {
   main.textContent = tr(view.phase === 'intro' ? 'start' : view.phase === 'listening' ? 'doneSpeaking' : view.phase === 'end' ? 'playAgain' : 'talkButton');
   main.disabled = view.busy || view.phase === 'speaking';
   $('freeSkip').hidden = view.phase === 'intro' || view.phase === 'end';
+  $('freeMicMode').value = view.micMode;
+  $('freeMicMode').disabled = view.phase === 'listening' || view.phase === 'thinking';
+  $('freeMicStatus').hidden = !(automatic() && (view.hands?.active || view.handsOpening));
+  $('freeMicStatus').textContent = tr(view.handsOpening ? 'micOpening' : 'micLive');
   $('freeSkip').disabled = view.busy;
   $('freeEnd').hidden = view.phase === 'intro';
   $('freeSummary').hidden = view.phase !== 'end';
@@ -59,17 +67,21 @@ async function turn(payload, headers = {}) {
     view.notice = 'noSound';
   } finally {
     view.busy = false; view.phase = view.phase === 'end' ? 'end' : 'ready'; render();
+    // Open mic: listen again as soon as Pipkin has finished speaking.
+    if (view.phase === 'ready') armHandsFree();
   }
 }
 
 async function start() {
   view.phase = 'ready'; view.turns = 0; view.caption = ''; view.typed = false; render();
+  if (automatic()) await openHandsFree();
   await turn(JSON.stringify({ text: 'hello' }), { 'Content-Type': 'application/json' });
 }
 
 /* Stop the mic and send what it heard: used by the Done tap and by the time cap. */
 async function finishTurn() {
   micBar(false);
+  if (automatic()) { return; }   // open mic: the gate ends the turn, not a tap
   const wav = await view.mic?.stop();
   if (!wav) { view.phase = 'ready'; view.notice = 'didNotHear'; render(); return; }
   view.phase = 'thinking'; render();
@@ -92,6 +104,46 @@ function micBar(listening) {
   }
 }
 
+/* Open microphone: the mic stays connected and the energy gate ends the turn
+   after a short quiet, the same way the lesson conversation does it. */
+function armHandsFree() {
+  clearTimeout(view.armTimer); clearTimeout(view.idleTimer);
+  if (!automatic() || !view.hands?.active || document.hidden) return;
+  view.armTimer = setTimeout(() => { if (view.phase === 'ready' && !document.hidden) view.hands.arm(); }, 160);
+  view.idleTimer = setTimeout(() => { if (view.phase === 'ready') closeHandsFree('micPaused'); }, 60000);
+}
+
+function closeHandsFree(notice = '') {
+  clearTimeout(view.armTimer); clearTimeout(view.idleTimer);
+  view.hands?.close(); view.handsOpening = null;
+  if (notice) view.notice = notice;
+  render();
+}
+
+async function openHandsFree() {
+  if (!automatic() || view.handsOpening || view.hands?.active || document.hidden) return false;
+  const context = new AudioContext();
+  view.hands ??= new HandsFree(context);
+  const attempt = {};
+  view.handsOpening = attempt;
+  render();
+  try {
+    return await view.hands.open((frames, rate) => {
+      if (view.phase === 'ready' && view.hands.active && !document.hidden) {
+        micBar(false);
+        view.phase = 'thinking'; render();
+        turn(framesToPcm(frames, rate), { 'Content-Type': 'application/octet-stream' });
+      }
+    }, () => closeHandsFree('micPaused'));
+  } catch {
+    if (view.handsOpening === attempt) { view.notice = 'freeNoMic'; view.typed = true; }
+    return false;
+  } finally {
+    if (view.handsOpening === attempt) view.handsOpening = null;
+    render();
+  }
+}
+
 async function speak() {
   if (view.busy) return;
   if (view.phase === 'listening') { await finishTurn(); return; }
@@ -109,9 +161,21 @@ async function speak() {
 }
 
 $('freeMain').addEventListener('click', () => {
-  if (view.phase === 'intro' || view.phase === 'end') start();
-  else if (view.mode === 'mock') { $('freeText').focus(); }
-  else speak();
+  if (view.phase === 'intro' || view.phase === 'end') { start(); return; }
+  if (view.mode === 'mock') { $('freeText').focus(); return; }
+  if (automatic()) {
+    if (view.hands?.active) { closeHandsFree(''); return; }
+    openHandsFree().then(() => { if (view.phase === 'ready') armHandsFree(); });
+    return;
+  }
+  speak();
+});
+$('freeMicMode').addEventListener('change', (event) => {
+  view.micMode = event.target.value;
+  try { localStorage.setItem('pocket-english:mic-mode', view.micMode); } catch {}
+  if (automatic()) { openHandsFree().then(() => { if (view.phase === 'ready') armHandsFree(); }); }
+  else closeHandsFree('');
+  render();
 });
 $('freeSend').addEventListener('click', () => {
   const text = $('freeText').value.trim();
@@ -122,6 +186,7 @@ $('freeSend').addEventListener('click', () => {
 $('freeText').addEventListener('keydown', (event) => { if (event.key === 'Enter') $('freeSend').click(); });
 $('freeSkip').addEventListener('click', () => { if (!view.busy) turn(JSON.stringify({ text: 'I do not know' }), { 'Content-Type': 'application/json' }); });
 $('freeEnd').addEventListener('click', () => {
+  closeHandsFree('');
   view.phase = 'end'; view.caption = ''; render();
   $('freeTurns').textContent = `${view.turns}`;
   $('freeEndTitle').focus();
