@@ -39,6 +39,13 @@ export class HandsFree {
     if (this.active) this.gate = new VoiceActivity(this.context.sampleRate);
   }
   disarm() { this.gate = null; }
+  /* End the open-mic turn on a tap instead of waiting for the quiet. */
+  flush() {
+    const frames = this.gate?.flush();
+    this.disarm();
+    return frames || null;
+  }
+
   close() {
     this.opening = null;
     this.disarm();

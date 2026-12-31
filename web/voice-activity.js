@@ -20,6 +20,13 @@ export class VoiceActivity {
     this.finished = false;
   }
 
+  /* A tap on the button ends the turn now, with what has been heard so far. */
+  flush() {
+    if (this.finished || !this.frames || this.speech < 7) return null;
+    this.finished = true;
+    return this.frames.slice(0, this.frames.length - Math.max(0, this.quiet - 15));
+  }
+
   push(block) {
     if (this.finished) return null;
     for (let i = 0; i < block.length; ) {

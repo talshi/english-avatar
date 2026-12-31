@@ -28,7 +28,10 @@ function render() {
   $('freeNotice').textContent = view.notice ? tr(view.notice) : '';
   $('freeCount').textContent = view.turns ? `${view.turns}` : '';
   const main = $('freeMain');
-  main.textContent = tr(view.phase === 'intro' ? 'start' : view.phase === 'listening' ? 'doneSpeaking' : view.phase === 'end' ? 'playAgain' : 'talkButton');
+  const micOpen = automatic() && view.hands?.active;
+  main.textContent = tr(view.phase === 'intro' ? 'start'
+    : view.phase === 'end' ? 'playAgain'
+    : (view.phase === 'listening' || micOpen) ? 'doneSpeaking' : 'talkButton');
   main.disabled = view.busy || view.phase === 'speaking';
   $('freeSkip').hidden = view.phase === 'intro' || view.phase === 'end';
   $('freeMicMode').value = view.micMode;
@@ -126,7 +129,7 @@ function micBar(listening) {
 function armHandsFree() {
   clearTimeout(view.armTimer); clearTimeout(view.idleTimer);
   if (!automatic() || !view.hands?.active || document.hidden) return;
-  view.armTimer = setTimeout(() => { if (view.phase === 'ready' && !document.hidden) view.hands.arm(); }, 160);
+  view.armTimer = setTimeout(() => { if (view.phase === 'ready' && !document.hidden) { view.hands.arm(); render(); } }, 160);
   view.idleTimer = setTimeout(() => { if (view.phase === 'ready') closeHandsFree('micPaused'); }, 60000);
 }
 
@@ -151,7 +154,7 @@ async function openHandsFree() {
         if (interrupt) stopSpeaking();
         micBar(false);
         view.phase = 'thinking'; render();
-        turn(framesToPcm(frames, rate), { 'Content-Type': 'application/octet-stream' });
+        framesToPcm(frames, rate).then((pcm) => turn(pcm, { 'Content-Type': 'application/octet-stream' }));
       }
     }, () => closeHandsFree('micPaused'));
   } catch {
@@ -183,7 +186,19 @@ $('freeMain').addEventListener('click', () => {
   if (view.phase === 'intro' || view.phase === 'end') { start(); return; }
   if (view.mode === 'mock') { $('freeText').focus(); return; }
   if (automatic()) {
-    if (view.hands?.active) { closeHandsFree(''); return; }
+    // While Pipkin speaks, a tap stops it (the same as talking over it with headphones).
+    if (view.phase === 'speaking') { stopSpeaking(); return; }
+    if (view.hands?.active) {
+      // Tapping ends the turn now, in case the quiet detector has not fired yet.
+      const frames = view.hands.flush();
+      if (!frames) { view.notice = 'didNotHear'; render(); armHandsFree(); return; }
+      micBar(false);
+      view.phase = 'thinking'; render();
+      // framesToPcm is async: await it, or the body would be a promise.
+      framesToPcm(frames, view.hands.context.sampleRate)
+        .then((pcm) => turn(pcm, { 'Content-Type': 'application/octet-stream' }));
+      return;
+    }
     openHandsFree().then(() => { if (view.phase === 'ready') armHandsFree(); });
     return;
   }
