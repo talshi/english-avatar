@@ -1,6 +1,8 @@
 """Small, offline-only speech-recognition wrapper shared by lesson and pilot."""
 import argparse
+import os
 import re
+import sys
 from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,7 +14,11 @@ SHORT_SECONDS = 10
 _MAX_TURN_SAMPLES = 8 * 16000
 _short_window = ContextVar("short_window", default=False)
 MODEL_ID = 'Systran/faster-whisper-small.en'
-DEFAULT_THREADS = 4
+# The Apple GPU path: mlx-whisper, the same setup that measured ~0.4 s per turn on
+# Tal's Mac in the Minecraft voice lab. Optional, and only used when asked for.
+MLX_MODEL = 'mlx-community/whisper-small.en-mlx'
+# A Mac has more than four performance cores: use them, the recognizer is CPU-bound.
+DEFAULT_THREADS = max(4, min(8, os.cpu_count() or 4))
 MAX_THREADS = 24
 
 
@@ -24,7 +30,48 @@ class SpeechResult:
     ms: int
 
 
-def load_model(path=DEFAULT_MODEL, *, cpu_threads=DEFAULT_THREADS):
+def mlx_ready() -> bool:
+    """mlx-whisper runs on the Apple GPU, so it only exists on a Mac."""
+    if sys.platform != 'darwin':
+        return False
+    try:
+        import mlx_whisper  # noqa: F401
+    except Exception:
+        return False
+    return True
+
+
+@dataclass(frozen=True)
+class _MlxSegment:
+    text: str
+    avg_logprob: float | None = None
+    no_speech_prob: float | None = None
+
+
+class MlxWhisper:
+    """Transcribe with mlx-whisper on the Apple GPU. Same interface as faster-whisper."""
+
+    def __init__(self, repo: str = MLX_MODEL):
+        import mlx_whisper
+        self._whisper = mlx_whisper
+        self.repo = repo
+
+    def transcribe(self, audio, **kwargs):
+        result = self._whisper.transcribe(
+            audio, path_or_hf_repo=self.repo, language=kwargs.get('language') or 'en',
+            task='transcribe', temperature=0.0, condition_on_previous_text=False,
+            word_timestamps=False, verbose=None)
+        segments = [_MlxSegment((seg.get('text') or '').strip(), seg.get('avg_logprob'),
+                                seg.get('no_speech_prob')) for seg in result.get('segments', [])]
+        return segments, result
+
+
+def load_model(path=DEFAULT_MODEL, *, cpu_threads=DEFAULT_THREADS, prefer_mlx=False):
+    if prefer_mlx:
+        if mlx_ready():
+            return MlxWhisper()
+        print('[stt] mlx-whisper is not installed here, so speech stays on the CPU '
+              '(faster-whisper). Install it with: pip install mlx-whisper', flush=True)
     from faster_whisper import WhisperModel
     if not Path(path).is_dir():
         raise ValueError('Missing Whisper model. Run python speech.py --download first.')
@@ -38,6 +85,11 @@ def load_model(path=DEFAULT_MODEL, *, cpu_threads=DEFAULT_THREADS):
             return super().encode(features)
 
     return TurnWhisper(str(path), device='cpu', compute_type='int8', cpu_threads=cpu_threads, local_files_only=True)
+
+
+def backend_name(model) -> str:
+    return f'mlx-whisper on the Apple GPU ({getattr(model, "repo", "")})' if isinstance(model, MlxWhisper) \
+        else 'faster-whisper on the CPU'
 
 
 def transcribe(model, audio):

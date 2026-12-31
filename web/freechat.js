@@ -67,22 +67,63 @@ function play(text, base64) {
   });
 }
 
-/* Stop Pipkin mid-sentence: the child is talking over it. */
+/* Stop Pipkin mid-sentence: the child is talking over it. The rest of a
+   streamed reply is dropped instead of played. */
 function stopSpeaking() {
+  view.interrupted = true;
   currentAudio?.pause();
   stopPlayback?.();
 }
 
 async function turn(payload, headers = {}) {
-  view.busy = true; view.phase = 'thinking'; view.notice = ''; render();
+  view.busy = true; view.phase = 'thinking'; view.notice = ''; view.interrupted = false;
+  const turnId = (view.turnId = (view.turnId || 0) + 1);
+  let chain = Promise.resolve();
+  let spoken = '';
+  // A sentence is spoken the moment it arrives, in order, and only while this
+  // turn is the current one: an interruption drops whatever is still queued.
+  const say = (text, audio) => (view.interrupted || view.turnId !== turnId
+    ? Promise.resolve() : play(text, audio));
+  render();
   try {
     const response = await fetch('/api/free-turn', { method: 'POST', headers: { 'X-Session': session, ...headers }, body: payload });
     if (!response.ok) { view.notice = 'noSound'; return; }
-    const data = await response.json();
-    if (data.gate === 'unclear') { view.notice = 'didNotHear'; }
-    view.turns += data.gate === 'unclear' ? 0 : 1;
+    let final = null;
+    const streamed = (response.headers.get('content-type') || '').includes('ndjson') && response.body;
+    if (streamed) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let cut;
+        while ((cut = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, cut).trim();
+          buffer = buffer.slice(cut + 1);
+          if (!line) continue;
+          let item = null;
+          try { item = JSON.parse(line); } catch { continue; }
+          if (item.done) { final = item; continue; }
+          if (!item.sentence) continue;
+          spoken = `${spoken} ${item.sentence}`.trim();
+          const so_far = spoken;
+          const clip = item.audio;
+          chain = chain.then(() => say(so_far, clip));
+        }
+      }
+    } else {
+      final = await response.json();
+      spoken = final.text || '';
+      if (spoken) chain = chain.then(() => say(spoken, final.audio));
+    }
+    if (!final) final = { text: spoken };
+    if (final.gate === 'unclear') { view.notice = 'didNotHear'; }
+    view.turns += final.gate === 'unclear' ? 0 : 1;
     if (automatic() && view.bargeIn && view.hands?.active) view.hands.arm();
-    await play(data.text, data.audio);
+    await chain;
+    if (!view.caption && spoken) { view.caption = spoken; render(); }
   } catch {
     view.notice = 'noSound';
   } finally {

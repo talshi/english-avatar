@@ -21,7 +21,8 @@ import map_scene
 import trip_scene
 import weather_scene
 from dialogue import CHAT_CASES, QUESTIONS, evaluate, next_pick, verified_short_answer
-from speech import DEFAULT_MODEL, DEFAULT_THREADS, MAX_THREADS, load_model, phrase_flags, transcribe, transcribe_chat
+from speech import (DEFAULT_MODEL, DEFAULT_THREADS, MAX_THREADS, backend_name, load_model, phrase_flags,
+                    transcribe, transcribe_chat)
 
 WEB = Path(__file__).resolve().parent / 'web'
 MAX_SAMPLES = 15 * 16000  # matches the 15 second recording cap in web/mic.js
@@ -246,36 +247,77 @@ class Handler(BaseHTTPRequestHandler):
             print(f"[turn {len(chat.turns)}] child: {child!r} | gate: {turn.gate} | "
                   f"question: {turn.question or '-'} | pipkin: {turn.pipkin!r}", flush=True)
 
-        audio = None
-        tts_ms = 0
-        if self.server.kokoro:
-            try:
-                tts_started = time.perf_counter()
-                samples, rate = self.server.kokoro.create(turn.pipkin, voice='af_heart', speed=0.94, lang='en-us')
-                tts_ms = round((time.perf_counter() - tts_started) * 1000)
-                import io
-                import wave
-                buffer = io.BytesIO()
-                with wave.open(buffer, 'wb') as out:
-                    out.setparams((1, 2, rate, 0, 'NONE', 'not compressed'))
-                    out.writeframes((samples.clip(-1.0, 1.0) * 32767).astype('<i2').tobytes())
-                import base64
-                audio = base64.b64encode(buffer.getvalue()).decode()
-            except Exception:
-                audio = None
         gate_ms = 0
         try:
             gate_ms = int(self.headers.get('X-Gate-Ms') or 0)
         except ValueError:
             gate_ms = 0
         total_ms = round((time.perf_counter() - started) * 1000) + stt_ms
+        timing = {'gateMs': gate_ms, 'sttMs': stt_ms, 'modelFirstMs': first_ms,
+                  'modelMs': model_ms, 'ttsMs': 0, 'serverMs': total_ms, 'firstAudioMs': 0}
+        if self.server.kokoro:
+            # Speak the reply sentence by sentence: the first sound arrives with the
+            # first sentence instead of waiting for the whole reply.
+            return self.stream_turn(turn, timing, started, stt_ms)
         if self.server.turn_log:
             print(f"[timing] end-of-turn {gate_ms}ms | stt {stt_ms}ms | model first {first_ms}ms, "
-                  f"full {model_ms}ms | tts {tts_ms}ms | server total {total_ms}ms", flush=True)
+                  f"full {model_ms}ms | tts 0ms (no voice) | server total {total_ms}ms", flush=True)
         self.send_json(200, {'text': turn.pipkin, 'gate': turn.gate, 'question': turn.question,
-                             'heard': child, 'audio': audio,
-                             'timing': {'gateMs': gate_ms, 'sttMs': stt_ms, 'modelFirstMs': first_ms,
-                                        'modelMs': model_ms, 'ttsMs': tts_ms, 'serverMs': total_ms}})
+                             'heard': child, 'audio': None, 'timing': timing})
+
+    @staticmethod
+    def sentences(text: str) -> list:
+        parts = re.split(r'(?<=[.!?])\s+', (text or '').strip())
+        return [part.strip() for part in parts if part.strip()]
+
+    def speak_clip(self, text: str):
+        import base64
+        import io
+        import wave
+        samples, rate = self.server.kokoro.create(text, voice='af_heart', speed=0.94, lang='en-us')
+        buffer = io.BytesIO()
+        with wave.open(buffer, 'wb') as out:
+            out.setparams((1, 2, rate, 0, 'NONE', 'not compressed'))
+            out.writeframes((samples.clip(-1.0, 1.0) * 32767).astype('<i2').tobytes())
+        return base64.b64encode(buffer.getvalue()).decode()
+
+    def stream_turn(self, turn, timing, started, stt_ms):
+        """One JSON line per sentence, then a final line with the whole turn."""
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/x-ndjson')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Connection', 'close')
+        self.end_headers()
+        self.close_connection = True
+        tts_total = 0
+        first_audio = 0
+        for sentence in self.sentences(turn.pipkin):
+            # Each sentence is checked on its own before it is spoken.
+            checked, verdict = freechat.output_gate(sentence)
+            if verdict != 'ok':
+                break
+            audio = None
+            tts_started = time.perf_counter()
+            try:
+                audio = self.speak_clip(checked)
+            except Exception:
+                audio = None
+            tts_total += round((time.perf_counter() - tts_started) * 1000)
+            if not first_audio:
+                first_audio = round((time.perf_counter() - started) * 1000) + stt_ms
+            self.wfile.write((json.dumps({'sentence': checked, 'audio': audio}) + '\n').encode())
+            self.wfile.flush()
+        timing['ttsMs'] = tts_total
+        timing['firstAudioMs'] = first_audio
+        total = round((time.perf_counter() - started) * 1000) + stt_ms
+        timing['serverMs'] = total
+        if self.server.turn_log:
+            print(f"[timing] end-of-turn {timing['gateMs']}ms | stt {stt_ms}ms | "
+                  f"model first {timing['modelFirstMs']}ms, full {timing['modelMs']}ms | "
+                  f"tts {tts_total}ms | first audio {first_audio}ms | server total {total}ms", flush=True)
+        self.wfile.write((json.dumps({'done': True, 'text': turn.pipkin, 'gate': turn.gate,
+                                      'question': turn.question, 'timing': timing}) + '\n').encode())
+        self.wfile.flush()
 
     def scene_turn(self):
         """One turn inside an authored scene: hear the child, decide what they meant."""
@@ -357,6 +399,7 @@ def main():
     parser.add_argument('--model-dir', type=Path, default=DEFAULT_MODEL)
     parser.add_argument('--stt-window', choices=('full', 'auto'), default='auto', help='auto tries a shorter encoder window first and falls back to the standard one; full always uses the standard window.')
     parser.add_argument('--stt-threads', type=int, default=DEFAULT_THREADS, metavar='N', help=f'CPU threads for both local voice activities (1–{MAX_THREADS}; default {DEFAULT_THREADS}).')
+    parser.add_argument('--stt-mlx', action='store_true', help='Apple Silicon: transcribe with mlx-whisper on the GPU instead of the CPU (needs pip install mlx-whisper).')
     parser.add_argument('--ollama-model', help='Installed LOCAL model tag, exact name from ollama list. Skip for deterministic retry clips.')
     parser.add_argument('--free-model', help='Installed LOCAL Ollama tag used for free conversation. Without it Pipkin answers from the authored ladder.')
     parser.add_argument('--turn-log', action='store_true', help='Print each free-conversation turn in this terminal. Nothing is written to disk.')
@@ -399,7 +442,9 @@ def main():
         server.socket = tls.wrap_socket(server.socket, server_side=True)
     if not args.mock:
         print('Loading local speech recognizer...', flush=True)
-        server.whisper = load_model(args.model_dir, cpu_threads=args.stt_threads)
+        server.whisper = load_model(args.model_dir, cpu_threads=args.stt_threads, prefer_mlx=args.stt_mlx)
+        if args.turn_log or args.stt_mlx:
+            print(f'[stt] {backend_name(server.whisper)}', flush=True)
         # Warm model once so the first child turn avoids session setup costs.
         import numpy as np
         silence = np.zeros(6400, dtype=np.float32)

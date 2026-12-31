@@ -65,6 +65,16 @@ python server.py --free-model '<exact tag from ollama list>' --kokoro-model mode
 
 Then open `/freechat`, or the card on the home screen. Without `--free-model` Pipkin answers from the authored ladder of eight questions, which is what the tests use. Without the Kokoro paths the reply appears as text but is not spoken. `--turn-log` prints each turn in the terminal: what the child said, which gate fired, the question chosen. It is written to the screen only, never to disk.
 
+With `--turn-log` every turn also prints a timing line, so it is clear where the time goes:
+
+```
+[timing] end-of-turn 600ms | stt 1050ms | model first 310ms, full 900ms | tts 1500ms | first audio 2400ms | server total 3200ms
+```
+
+`end-of-turn` is how long the page waited after the child stopped talking, `stt` is the recognizer, `model first`/`full` are the local model's first word and whole reply, `tts` is all the speaking, `first audio` is the point the first sound could start, and `server total` is the whole turn on the machine. The reply is spoken sentence by sentence as it arrives, so `first audio` lands after the first sentence instead of after the whole reply.
+
+On an Apple Silicon Mac the recognizer can run on the GPU, which is several times faster than the CPU: `pip install mlx-whisper` once, then add `--stt-mlx`. Without it the server says so and stays on the CPU. The first run downloads the model once.
+
 How the bounding works: an input gate deflects unkind, scary, adult, personal and out-of-frame turns before any model is called; an output gate rejects a reply that is too long, unkind, or does not end with the approved question; two authored deflection lines name the boundary and hand back a question the child can answer. `python tests/free_gate.py` checks 23 out-of-frame turns, 15 ordinary ones, five bad model replies and a thirty turn run through the ladder. `node tests/freechat.cjs` drives the page in mock mode.
 
 ### What is published and what stays local
