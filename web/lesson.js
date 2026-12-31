@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 document.getElementById('sprites').insertAdjacentHTML('afterbegin',
   symbols.slice(symbols.indexOf('>') + 1).replace(/<\/svg>\s*$/, ''));
 
-const state = { rounds: [], index: 0, firstTry: 0, helped: 0, used: [], playing: null, busy: false, helpedThisRound: false };
+const state = { lines: {}, rounds: [], index: 0, firstTry: 0, helped: 0, used: [], playing: null, busy: false, helpedThisRound: false };
 let ctx = null;
 
 const pip = $('pip');
@@ -53,6 +53,9 @@ function speak(who, key) {
     const buf = new Float32Array(analyser.fftSize);
     const mouth = who === 'pip' ? pipMouth : niliMouth;
     const bubble = $(who === 'pip' ? 'enBubble' : 'heBubble');
+    // The words on screen match the words being said, for a parent reading along.
+    // The audio needs the vowel points; a reader does not.
+    bubble.textContent = (state.lines[key] || '').replace(/[\u0591-\u05C7]/g, '');
     bubble.classList.add('on');
     focusOn(who);
     state.playing = audio;
@@ -220,6 +223,16 @@ async function start() {
   if (!state.rounds.length) {
     const script = await fetch('/lesson.json').then((response) => response.json());
     state.rounds = script.animals;
+    state.lines = {
+      en_intro: script.intro_en, en_wrong: script.wrong_en, en_outro: script.outro_en,
+      he_intro: script.intro_he,
+    };
+    for (const animal of script.animals) {
+      state.lines[`en_${animal.id}_clue`] = animal.clue_en;
+      state.lines[`en_${animal.id}_hint`] = animal.hint_en;
+      state.lines[`en_${animal.id}_recast`] = animal.recast_en;
+      state.lines[`he_${animal.id}`] = animal.clue_he;
+    }
   }
   await speak('pip', 'en_intro');
   await round(0);
