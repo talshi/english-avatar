@@ -454,6 +454,23 @@ def main():
     if args.kokoro_model:
         from kokoro_onnx import Kokoro
         server.kokoro = Kokoro(str(args.kokoro_model), str(args.kokoro_voices))
+        # Speak once now, so the first real turn is not paying for the cold start.
+        warm_started = time.perf_counter()
+        try:
+            server.kokoro.create('Hello!', voice='af_heart', speed=0.94, lang='en-us')
+        except Exception:
+            pass
+        import onnxruntime as rt
+        print(f'[tts] voice warmed in {round((time.perf_counter() - warm_started) * 1000)}ms | '
+              f'onnxruntime {rt.__version__} | providers {", ".join(rt.get_available_providers())}', flush=True)
+    if args.free_model and not args.mock:
+        # Load the model now as well: the first turn after a start was paying for it.
+        warm_started = time.perf_counter()
+        try:
+            freechat.model_reply_timed(freechat.Chat(), 'hi', args.free_model)
+            print(f'[model] {args.free_model} warmed in {round((time.perf_counter() - warm_started) * 1000)}ms', flush=True)
+        except Exception as error:
+            print(f'[model] warm-up failed ({type(error).__name__}); the first turn will load it instead', flush=True)
     print(f"{'Mock' if args.mock else 'Voice'} mode: {'https' if args.cert else 'http'}://{args.host}:{port}", flush=True)
     try:
         server.serve_forever()
