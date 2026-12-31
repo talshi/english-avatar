@@ -10,7 +10,7 @@ const stage = document.querySelector('.talk-stage');
 mountArt(stage);
 
 const session = `s-${Math.random().toString(36).slice(2, 10)}`;
-const view = { phase: 'intro', mode: '', mic: null, turns: 0, caption: '', notice: '', busy: false };
+const view = { phase: 'intro', mode: '', mic: null, turns: 0, caption: '', notice: '', busy: false, typed: false };
 let audioUrl = null;
 
 function render() {
@@ -27,7 +27,8 @@ function render() {
   $('freeSkip').disabled = view.busy;
   $('freeEnd').hidden = view.phase === 'intro';
   $('freeSummary').hidden = view.phase !== 'end';
-  $('freeTyped').hidden = view.mode !== 'mock' || view.phase === 'end';
+  // The typed answer is for testing, and for a device whose mic does not work.
+  $('freeTyped').hidden = (view.mode !== 'mock' && !view.typed) || view.phase === 'end';
   document.body.dataset.state = view.phase;
 }
 
@@ -62,7 +63,7 @@ async function turn(payload, headers = {}) {
 }
 
 async function start() {
-  view.phase = 'ready'; view.turns = 0; view.caption = ''; render();
+  view.phase = 'ready'; view.turns = 0; view.caption = ''; view.typed = false; render();
   await turn(JSON.stringify({ text: 'hello' }), { 'Content-Type': 'application/json' });
 }
 
@@ -80,7 +81,8 @@ async function speak() {
       await turn(pcm, { 'Content-Type': 'application/octet-stream' });
     }, () => render());
   } catch {
-    view.notice = 'noMic'; view.phase = 'ready'; render();
+    // No microphone: say so plainly and let the answer be typed.
+    view.notice = 'freeNoMic'; view.typed = true; view.phase = 'ready'; render();
   }
 }
 

@@ -183,11 +183,13 @@ class Handler(BaseHTTPRequestHandler):
         data = self.rfile.read(int(size))
         session = self.headers.get('X-Session') or 'one'
         chat = self.server.free_chats.setdefault(session, freechat.Chat())
-        if self.server.mock:
+        typed = self.headers.get('Content-Type') == 'application/json'
+        if self.server.mock or typed:
+            # The opening turn and typed answers work in voice mode too.
             try:
                 child = json.loads(data).get('text', '')
             except ValueError:
-                return self.send_json(400, {'error': 'mock turns send JSON text'})
+                return self.send_json(400, {'error': 'typed turns send JSON text'})
             if not isinstance(child, str) or len(child) > 300:
                 return self.send_json(400, {'error': 'bad text'})
         else:
