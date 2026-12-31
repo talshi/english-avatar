@@ -68,6 +68,16 @@ def model_retry(model, expected, had_words):
         return 'retry'
 
 
+# The five animals of the guessing lesson, in the words a child may say.
+ANIMALS = [
+    {'id': 'cat', 'he': 'חתול'},
+    {'id': 'dog', 'he': 'כלב'},
+    {'id': 'fish', 'he': 'דג'},
+    {'id': 'rabbit', 'he': 'ארנב'},
+    {'id': 'bird', 'he': 'ציפור'},
+]
+
+
 def encode_wav(samples, rate) -> str:
     import base64
     import io
@@ -129,6 +139,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(403, {'error': 'same-origin requests only'})
         if self.path == '/api/next-question':
             return self.choose_question()
+        if self.path == '/api/lesson-answer':
+            return self.lesson_answer()
         if self.path == '/api/free-turn':
             return self.free_turn()
         if self.path == '/api/scene-turn':
@@ -408,6 +420,34 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write((json.dumps({'done': True, 'text': turn.pipkin, 'gate': turn.gate,
                                       'question': turn.question, 'timing': timing}) + '\n').encode())
         self.wfile.flush()
+
+    def lesson_answer(self):
+        """Hear a spoken answer and say which animal it was. No transcript leaves here."""
+        if self.headers.get('Content-Type') != 'application/octet-stream':
+            return self.send_json(415, {'error': 'expected raw PCM'})
+        size = self.headers.get('Content-Length', '')
+        if not size.isascii() or not size.isdecimal() or len(size) > 6:
+            return self.send_json(400, {'error': 'invalid clip length'})
+        data = self.rfile.read(int(size))
+        if not 6400 <= len(data) <= MAX_SAMPLES * 2 or len(data) % 2:
+            return self.send_json(400, {'error': 'invalid clip length'})
+        if not self.server.slot.acquire(blocking=False):
+            return self.send_json(503, {'error': 'speech busy'})
+        try:
+            import numpy as np
+            pcm = np.frombuffer(data, dtype='<i2').astype('float32') / 32768.0
+            if math.sqrt(float(np.mean(pcm * pcm))) < 0.001:
+                return self.send_json(200, {'animal': None, 'quiet': True})
+            heard = transcribe(self.server.whisper, pcm).text
+        except Exception:
+            return self.send_json(503, {'error': 'voice service unavailable'})
+        finally:
+            self.server.slot.release()
+        words = {word.strip('.,!?').lower() for word in heard.split()}
+        animal = next((item['id'] for item in ANIMALS if item['id'] in words or item['he'] in heard), None)
+        if self.server.turn_log:
+            print(f"[lesson] spoken answer matched: {animal or 'nothing'}", flush=True)
+        return self.send_json(200, {'animal': animal})
 
     def scene_turn(self):
         """One turn inside an authored scene: hear the child, decide what they meant."""

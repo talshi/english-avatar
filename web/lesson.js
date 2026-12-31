@@ -3,8 +3,15 @@
    Every line is pre-generated audio: nothing a child says leaves the machine, and
    nothing is saved. Animation uses SVG attributes, not inline styles, so the app's
    content security policy stays strict. */
+import { symbols } from './art.js';
+import { Mic } from './mic.js';
+
 const AUDIO = '/audio/lesson';
 const $ = (id) => document.getElementById(id);
+
+// The app's own symbol set carries the cat and the dog; the lesson adds three more.
+document.getElementById('sprites').insertAdjacentHTML('afterbegin',
+  symbols.slice(symbols.indexOf('>') + 1).replace(/<\/svg>\s*$/, ''));
 
 const state = { rounds: [], index: 0, firstTry: 0, helped: 0, used: [], playing: null, busy: false, helpedThisRound: false };
 let ctx = null;
@@ -64,6 +71,11 @@ function speak(who, key) {
       state.playing = null;
       mouth.setAttribute('opacity', '0');
       bubble.classList.remove('on');
+      // Both characters come back to full attention once a line is finished.
+      $('pipWrap').classList.remove('dim');
+      $('niliWrap').classList.remove('dim');
+      pipHead.removeAttribute('transform');
+      niliHead.removeAttribute('transform');
       resolve();
     };
     audio.onended = done;
@@ -97,6 +109,13 @@ function optionButtons(animal, onPick) {
   help.setAttribute('aria-label', 'תרגום');
   help.addEventListener('click', () => onPick(null, help));
   box.append(help);
+
+  const micButton = document.createElement('button');
+  micButton.className = 'mic';
+  micButton.setAttribute('aria-label', 'לדבר');
+  micButton.innerHTML = '<svg viewBox="0 0 24 24"><use href="#mic"></use></svg>';
+  micButton.addEventListener('click', () => listen(micButton, animal, onPick));
+  box.append(micButton);
 }
 
 async function round(index) {
@@ -133,6 +152,40 @@ async function round(index) {
     button.classList.remove('wrong');
     state.busy = false;
   });
+}
+
+/* A spoken answer: press, say the animal, and the recognizer decides which one it was.
+   Only the animal's name leaves the recognizer, never the child's words. */
+async function listen(button, animal, onPick) {
+  if (state.busy) return;
+  if (!state.mic) state.mic = new Mic(new AudioContext());
+  if (!state.recording) {
+    state.recording = true;
+    button.classList.add('listening');
+    try {
+      await state.mic.start(() => {}, () => {});
+    } catch {
+      state.recording = false;
+      button.classList.remove('listening');
+      button.classList.add('unavailable');
+      return;
+    }
+    return;
+  }
+  state.recording = false;
+  button.classList.remove('listening');
+  const clip = await state.mic.stop();
+  if (!clip) return;
+  const body = clip instanceof Blob ? await clip.arrayBuffer() : clip;
+  try {
+    const response = await fetch('/api/lesson-answer', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body });
+    const answer = await response.json();
+    const picked = state.rounds.find((item) => item.id === answer.animal);
+    if (picked) onPick(picked, button.closest('.answers').querySelector(`.answer[data-id="${picked.id}"]`) || button);
+    else await speak('pip', 'en_wrong');
+  } catch {
+    await speak('pip', 'en_wrong');
+  }
 }
 
 function showReveal(animal) {
