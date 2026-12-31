@@ -291,9 +291,15 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
         tts_total = 0
         first_audio = 0
-        for sentence in self.sentences(turn.pipkin):
-            # Each sentence is checked on its own before it is spoken.
-            checked, verdict = freechat.output_gate(sentence)
+        # The first sentence is spoken on its own so the child hears something sooner.
+        # Everything after it is spoken in one piece: each synthesis call has a fixed
+        # cost of its own, so one call for the rest is quicker than one per sentence.
+        parts = self.sentences(turn.pipkin)
+        if len(parts) > 1:
+            parts = [parts[0], ' '.join(parts[1:])]
+        for part in parts:
+            # Each part is checked on its own before it is spoken.
+            checked, verdict = freechat.output_gate(part)
             if verdict != 'ok':
                 break
             audio = None
