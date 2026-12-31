@@ -2,7 +2,7 @@
 body{margin:0;background:radial-gradient(120% 90% at 50% 8%,#FFF9EC,#F3E1C4);font-family:system-ui,-apple-system,sans-serif;color:#4A3A34;overflow:hidden}
 .stage{position:relative;width:100vw;height:100vh;overflow:hidden;background:radial-gradient(120% 90% at 50% 8%,#FFF9EC,#F3E1C4);border-radius:0;box-shadow:none;aspect-ratio:auto}
 .floor{position:absolute;left:0;right:0;bottom:0;height:26%;background:linear-gradient(#F2DEBE,#E4C69B)}
-.chars{position:absolute;left:0;right:0;bottom:22%;display:flex;justify-content:space-around;align-items:flex-end;height:44%}
+.chars{position:absolute;left:0;right:0;bottom:24%;display:flex;justify-content:space-around;align-items:flex-end;height:44%}
 .who{width:34vw;max-width:420px;height:100%;transition:transform .25s}
 .who svg{width:100%;height:100%;overflow:visible}
 .who.speaking{transform:scale(1.06)}
@@ -12,15 +12,15 @@ body{margin:0;background:radial-gradient(120% 90% at 50% 8%,#FFF9EC,#F3E1C4);fon
 .bubble.on{opacity:1}
 .bubble.en{left:3%}
 .bubble.he{right:3%;direction:rtl}
-.answers{position:absolute;left:0;right:0;bottom:2%;display:flex;gap:2vh;justify-content:center;align-items:center;z-index:7}
-.answer{width:15vh;height:15vh;border-radius:24px;border:4px solid #6B4A36;background:#fff;display:grid;place-items:center;padding:1vh;cursor:pointer;transition:transform .12s}
+.answers{position:absolute;left:0;right:0;bottom:3%;display:flex;gap:2vh;justify-content:center;align-items:center;z-index:7}
+.answer{width:min(15vh,20vw);height:min(15vh,20vw);border-radius:24px;border:4px solid #6B4A36;background:#fff;display:grid;place-items:center;padding:1vh;cursor:pointer;transition:transform .12s}
 .answer:active{transform:scale(.95)}
 .answer svg{width:100%;height:100%}
 .answer.right{border-color:#4E7A4B;box-shadow:inset 0 0 0 6px #CDE3C6}
 .answer.wrong{border-color:#B05A45;box-shadow:inset 0 0 0 6px #F3D4CB}
-.help{width:12vh;height:12vh;border-radius:50%;border:4px solid #6B4A36;background:#FFE9A8;font-size:5vh;font-weight:900;cursor:pointer;display:grid;place-items:center}
-.mic{width:12vh;height:12vh;border-radius:50%;border:4px solid #6B4A36;background:#DFF0E0;cursor:pointer;display:grid;place-items:center}
-.mic svg{width:6vh;height:6vh;fill:none;stroke:#3C5A44;stroke-width:2}
+.help{width:min(12vh,15vw);height:min(12vh,15vw);border-radius:50%;border:4px solid #6B4A36;background:#FFE9A8;font-size:5vh;font-weight:900;cursor:pointer;display:grid;place-items:center}
+.mic{width:min(12vh,15vw);height:min(12vh,15vw);border-radius:50%;border:4px solid #6B4A36;background:#DFF0E0;cursor:pointer;display:grid;place-items:center}
+.mic svg{width:min(6vh,8vw);height:min(6vh,8vw);fill:none;stroke:#3C5A44;stroke-width:2}
 .mic.listening{background:#F3D4CB;box-shadow:0 0 0 6px #F3D4CB inset}
 .mic.unavailable{opacity:.45}
 .reveal{position:absolute;inset:0;display:none;place-items:center;background:rgba(255,249,236,.94);z-index:8}
@@ -41,3 +41,11 @@ body{margin:0;background:radial-gradient(120% 90% at 50% 8%,#FFF9EC,#F3E1C4);fon
 .sprites{position:absolute;width:0;height:0;overflow:hidden}
 .head,.fHead{transform-box:fill-box;transform-origin:50% 85%}
 .mouth,.fMouth{transform-box:fill-box;transform-origin:center;opacity:0}
+
+/* A phone holds both characters and four big targets without crowding them. */
+@media (max-width: 520px){
+  .who{width:42vw}
+  .names{font-size:2.6vh}
+  .bubble{font-size:2.9vh;padding:1.1vh 1.8vh;border-width:3px}
+  .reveal .word{font-size:6vh}
+}
