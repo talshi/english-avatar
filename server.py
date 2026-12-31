@@ -538,8 +538,8 @@ def main():
     parser.add_argument('--kokoro-voices', type=Path, help='Kokoro voices file.')
     parser.add_argument('--speech-pitch', type=float, default=3.0, metavar='SEMITONES',
                         help='Raise the spoken reply by this many semitones so the character sounds small (default 3).')
-    parser.add_argument('--speech-speed', type=float, default=0.94, metavar='RATE',
-                        help='Speaking rate for the reply; lower is slower (default 0.94).')
+    parser.add_argument('--speech-speed', type=float, default=0.8, metavar='RATE',
+                        help='Speaking rate for the reply; lower is slower (default 0.8, the pace he picked).')
     parser.add_argument('--tts-piper-model', type=Path, help='Speak with a local Piper voice (.onnx with its .json beside it) instead of Kokoro.')
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8765)
