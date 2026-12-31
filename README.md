@@ -83,6 +83,8 @@ python server.py --free-model '<tag>' --kokoro-model models/kokoro.onnx --kokoro
 
 The startup line reports which execution providers the voice is really running on (`running on ...`), which is how a GPU backend is confirmed or ruled out.
 
+A Piper voice can be used instead of Kokoro. It is much quicker to speak (about a sixth of the time here) and it is a different voice: install `pip install piper-tts`, download a voice (for example `en_US-amy-medium.onnx` with its `.json` beside it), and pass `--tts-piper-model models/en_US-amy-medium.onnx`. Kokoro stays the default.
+
 How the bounding works: an input gate deflects unkind, scary, adult, personal and out-of-frame turns before any model is called; an output gate rejects a reply that is too long, unkind, or does not end with the approved question; two authored deflection lines name the boundary and hand back a question the child can answer. `python tests/free_gate.py` checks 23 out-of-frame turns, 15 ordinary ones, five bad model replies and a thirty turn run through the ladder. `node tests/freechat.cjs` drives the page in mock mode.
 
 ### What is published and what stays local

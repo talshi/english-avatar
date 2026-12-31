@@ -67,6 +67,17 @@ def model_retry(model, expected, had_words):
         return 'retry'
 
 
+def encode_wav(samples, rate) -> str:
+    import base64
+    import io
+    import wave
+    buffer = io.BytesIO()
+    with wave.open(buffer, 'wb') as out:
+        out.setparams((1, 2, rate, 0, 'NONE', 'not compressed'))
+        out.writeframes((samples.clip(-1.0, 1.0) * 32767).astype('<i2').tobytes())
+    return base64.b64encode(buffer.getvalue()).decode()
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = 'PocketPetShop'
     sys_version = ''
@@ -255,7 +266,7 @@ class Handler(BaseHTTPRequestHandler):
         total_ms = round((time.perf_counter() - started) * 1000) + stt_ms
         timing = {'gateMs': gate_ms, 'sttMs': stt_ms, 'modelFirstMs': first_ms,
                   'modelMs': model_ms, 'ttsMs': 0, 'serverMs': total_ms, 'firstAudioMs': 0}
-        if self.server.kokoro:
+        if self.server.kokoro or self.server.piper:
             # Speak the reply sentence by sentence: the first sound arrives with the
             # first sentence instead of waiting for the whole reply.
             return self.stream_turn(turn, timing, started, stt_ms)
@@ -271,15 +282,14 @@ class Handler(BaseHTTPRequestHandler):
         return [part.strip() for part in parts if part.strip()]
 
     def speak_clip(self, text: str):
-        import base64
-        import io
-        import wave
+        if self.server.piper is not None:
+            import numpy as np
+            chunks = list(self.server.piper.synthesize(text))
+            audio = np.concatenate([np.frombuffer(chunk.audio_int16_bytes, dtype='<i2').astype('float32') / 32768.0
+                                    for chunk in chunks])
+            return encode_wav(audio, chunks[0].sample_rate)
         samples, rate = self.server.kokoro.create(text, voice='af_heart', speed=0.94, lang='en-us')
-        buffer = io.BytesIO()
-        with wave.open(buffer, 'wb') as out:
-            out.setparams((1, 2, rate, 0, 'NONE', 'not compressed'))
-            out.writeframes((samples.clip(-1.0, 1.0) * 32767).astype('<i2').tobytes())
-        return base64.b64encode(buffer.getvalue()).decode()
+        return encode_wav(samples, rate)
 
     def stream_turn(self, turn, timing, started, stt_ms):
         """One JSON line per sentence, then a final line with the whole turn."""
@@ -412,6 +422,7 @@ def main():
     parser.add_argument('--turn-log', action='store_true', help='Print each free-conversation turn in this terminal. Nothing is written to disk.')
     parser.add_argument('--kokoro-model', type=Path, help='Kokoro ONNX model for speaking free-conversation replies.')
     parser.add_argument('--kokoro-voices', type=Path, help='Kokoro voices file.')
+    parser.add_argument('--tts-piper-model', type=Path, help='Speak with a local Piper voice (.onnx with its .json beside it) instead of Kokoro.')
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--cert', type=Path)
@@ -439,6 +450,7 @@ def main():
     server.mock, server.tls, server.ollama_model = args.mock, bool(args.cert), args.ollama_model
     server.free_chats, server.turn_log, server.free_model = {}, args.turn_log, args.free_model
     server.kokoro = None
+    server.piper = None
     port = server.server_port
     server.hosts = {f'{args.host}:{port}'}
     if address.is_loopback:
@@ -462,6 +474,16 @@ def main():
         set_name_prompt(args.child_name)
         freechat.set_child_name(args.child_name)
         print(f'[name] the child is called {args.child_name}; the recognizer and the model get it', flush=True)
+    if args.tts_piper_model:
+        from piper import PiperVoice
+        server.piper = PiperVoice.load(str(args.tts_piper_model))
+        warm_started = time.perf_counter()
+        try:
+            list(server.piper.synthesize('Hello!'))
+        except Exception:
+            pass
+        print(f'[tts] Piper voice warmed in {round((time.perf_counter() - warm_started) * 1000)}ms '
+              f'({args.tts_piper_model.name})', flush=True)
     if args.kokoro_model:
         from kokoro_onnx import Kokoro
         server.kokoro = Kokoro(str(args.kokoro_model), str(args.kokoro_voices))
