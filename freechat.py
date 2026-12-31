@@ -23,7 +23,7 @@ CONTENT = json.loads((ROOT / 'web' / 'freechat.json').read_text(encoding='utf-8'
 LADDER = CONTENT['ladder']
 DEFLECTIONS = CONTENT['deflections']
 OPENERS = CONTENT['openers']
-MAX_REPLY_WORDS = 14
+MAX_REPLY_WORDS = 30
 HISTORY_TURNS = 6
 
 # Words and phrases that end the frame. Kept deliberately short and explicit so a
@@ -119,8 +119,12 @@ def next_question(chat: Chat, topic: str = '') -> dict:
     return LADDER[0]
 
 
-def output_gate(reply: str, question: str) -> tuple[str, str]:
-    """Return (reply, decision). Replaces a reply that breaks the frame."""
+def output_gate(reply: str, question: str = '') -> tuple[str, str]:
+    """Return (reply, decision). Rejects a reply that is unsafe or too long.
+
+    The conversation is open, so the reply does not have to end with any particular
+    question; what stays checked is child safety and simple, short English.
+    """
     text = ' '.join((reply or '').split())
     if not text:
         return '', 'empty'
@@ -130,10 +134,6 @@ def output_gate(reply: str, question: str) -> tuple[str, str]:
             return '', 'unkind'
     if len(words.split()) > MAX_REPLY_WORDS:
         return '', 'long'
-    if not text.endswith('?'):
-        return '', 'no-question'
-    if clean(question) and clean(question) not in words:
-        return '', 'wrong-question'
     return text, 'ok'
 
 
@@ -154,27 +154,30 @@ def fallback_reply(chat: Chat, child: str, topic: str) -> Turn:
 
 
 SYSTEM = (
-    'You are Pipkin, a friendly red panda talking with a five year old who is learning English. '
-    'Reply with one short sentence, at most twelve words, very simple English. '
-    'Then ask exactly one question, using this question word for word: "{question}". '
-    'Stay on the child\'s day: family, friends, school, play, colours, food, animals, feelings, weather. '
+    'You are Pipkin, a friendly red panda having a chat with a five year old who is learning English. '
+    'Talk with the child about whatever they bring up: their day, play, games, family, food, animals, colours, feelings. '
+    'Answer what they just said in one or two very short sentences, using simple words a five year old knows. '
+    'If the child asks you something, answer their question. '
+    'Ask a short question back only when it fits what they said, so the conversation follows them - never change the subject to a topic of your own. '
     'If the child says something unkind, scary or about private details, do not discuss it: '
-    'say kindly that we talk about fun things, then ask the question. Never mention rules, never lecture.'
+    'say kindly that we talk about fun things, and stay friendly. Never mention rules, never lecture.'
 )
 
 
-def model_reply(chat: Chat, child: str, question: str, model: str, host: str = 'http://127.0.0.1:11434') -> str:
-    lines = [f"Pipkin: {turn.pipkin}" for turn in chat.history() if turn.pipkin]
-    messages = [{'role': 'system', 'content': SYSTEM.format(question=question)}]
+def model_reply(chat: Chat, child: str, question: str = '', model: str = '', host: str = 'http://127.0.0.1:11434') -> str:
+    messages = [{'role': 'system', 'content': SYSTEM}]
     for turn in chat.history():
         if turn.child:
             messages.append({'role': 'user', 'content': turn.child})
         if turn.pipkin:
             messages.append({'role': 'assistant', 'content': turn.pipkin})
+    # The child's current sentence is not in the history yet: it is the last thing said.
+    if child:
+        messages.append({'role': 'user', 'content': child})
     payload = {'model': model, 'messages': messages, 'stream': False, 'think': False, 'keep_alive': '10m',
                'options': {'temperature': 0.4, 'num_predict': 60}}
     request = urllib.request.Request(f'{host}/api/chat', json.dumps(payload).encode(),
                                      {'Content-Type': 'application/json'})
-    with urllib.request.urlopen(request, timeout=8) as response:
+    with urllib.request.urlopen(request, timeout=45) as response:
         data = json.loads(response.read())
     return (data.get('message') or {}).get('content', '')

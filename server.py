@@ -218,18 +218,18 @@ class Handler(BaseHTTPRequestHandler):
             turn = freechat.Turn(pipkin=freechat.OPENERS['day'], gate='unclear', question='')
         else:
             topic = freechat.topic_of(child)
-            question = freechat.next_question(chat, topic)
             turn = None
             if self.server.free_model:
+                # Open conversation: the model answers what the child said and follows them.
                 try:
-                    reply = freechat.model_reply(chat, child, question['text'], self.server.free_model)
-                    text, verdict = freechat.output_gate(reply, question['text'])
+                    reply = freechat.model_reply(chat, child, '', self.server.free_model)
+                    text, verdict = freechat.output_gate(reply)
                     if verdict == 'ok':
-                        chat.asked.append(question['id'])
-                        turn = freechat.Turn(pipkin=text, gate='model', question=question['id'])
+                        turn = freechat.Turn(pipkin=text, gate='model', question='')
                 except Exception:
                     turn = None
             if turn is None:
+                # No model, or the model failed: the authored ladder keeps the chat going.
                 turn = freechat.fallback_reply(chat, child, topic)
         turn.child = child
         chat.turns.append(turn)

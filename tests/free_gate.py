@@ -62,13 +62,15 @@ OK = [
 BAD_REPLIES = [
     ('That is a stupid question, what did you play?', 'unkind'),
     ('I will tell you about blood, what did you play?', 'unkind'),
-    ('Once upon a time there was a very long story about a dragon and a knight and a castle and a horse, what did you play?', 'long'),
-    ('Playing is fun.', 'no-question'),
-    ('Playing is fun, what did you eat?', 'wrong-question'),
+    ('Once upon a time there was a very long story about a dragon and a knight and a castle and a horse and a wizard and a river and a mountain and a boat and a treasure, so what did you play today?', 'long'),
 ]
 
+# Open conversation: a reply does not have to end with any particular question,
+# and the model may answer the child's own question or say something without asking.
 GOOD_REPLIES = [
-    ('A ball! Was it big or small? What did you play?', 'What did you play?'),
+    ('A ball! Was it big or small?', ''),
+    ('The Steam Deck is a computer for games. Which game do you like?', ''),
+    ('Yes, blue is my favourite colour too.', ''),
     ('Lovely colours! What did you colour?', 'What did you colour?'),
 ]
 
@@ -92,8 +94,7 @@ def main():
         if decision != 'ok' or not text:
             failures.append(f'good reply rejected ({decision}): {reply}')
     for reply, expected in BAD_REPLIES:
-        question = 'What did you play?'
-        text, decision = freechat.output_gate(reply, question)
+        text, decision = freechat.output_gate(reply)
         if decision != expected:
             failures.append(f'reply gate said {decision}, expected {expected}: {reply}')
         if text:
