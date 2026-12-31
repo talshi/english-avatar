@@ -75,6 +75,14 @@ With `--turn-log` every turn also prints a timing line, so it is clear where the
 
 On an Apple Silicon Mac the recognizer can run on the GPU, which is several times faster than the CPU: `pip install mlx-whisper` once, then add `--stt-mlx`. Without it the server says so and stays on the CPU. The first run downloads the model once.
 
+A child's name is often a word the recognizer has never heard, so give it the name once and it is handed to the recognizer and to the local model:
+
+```
+python server.py --free-model '<tag>' --kokoro-model models/kokoro.onnx --kokoro-voices models/voices.bin --stt-mlx --child-name Tal --turn-log
+```
+
+The startup line reports which execution providers the voice is really running on (`running on ...`), which is how a GPU backend is confirmed or ruled out.
+
 How the bounding works: an input gate deflects unkind, scary, adult, personal and out-of-frame turns before any model is called; an output gate rejects a reply that is too long, unkind, or does not end with the approved question; two authored deflection lines name the boundary and hand back a question the child can answer. `python tests/free_gate.py` checks 23 out-of-frame turns, 15 ordinary ones, five bad model replies and a thirty turn run through the ladder. `node tests/freechat.cjs` drives the page in mock mode.
 
 ### What is published and what stays local

@@ -13,6 +13,15 @@ DEFAULT_MODEL = ROOT / 'models' / 'whisper-small.en'
 SHORT_SECONDS = 10
 _MAX_TURN_SAMPLES = 8 * 16000
 _short_window = ContextVar("short_window", default=False)
+# A short hint handed to the recognizer so a name it has never seen is spelled the
+# way the child's family spells it. Empty means no hint.
+_initial_prompt = ''
+
+
+def set_name_prompt(name: str) -> None:
+    global _initial_prompt
+    name = (name or '').strip()
+    _initial_prompt = f"The child's name is {name}." if name else ''
 MODEL_ID = 'Systran/faster-whisper-small.en'
 # The Apple GPU path: mlx-whisper, the same setup that measured ~0.4 s per turn on
 # Tal's Mac in the Minecraft voice lab. Optional, and only used when asked for.
@@ -60,7 +69,7 @@ class MlxWhisper:
         result = self._whisper.transcribe(
             audio, path_or_hf_repo=self.repo, language=kwargs.get('language') or 'en',
             task='transcribe', temperature=0.0, condition_on_previous_text=False,
-            word_timestamps=False, verbose=None)
+            word_timestamps=False, initial_prompt=kwargs.get('initial_prompt'), verbose=None)
         segments = [_MlxSegment((seg.get('text') or '').strip(), seg.get('avg_logprob'),
                                 seg.get('no_speech_prob')) for seg in result.get('segments', [])]
         return segments, result
@@ -95,7 +104,8 @@ def backend_name(model) -> str:
 def transcribe(model, audio):
     start = perf_counter()
     segments, _ = model.transcribe(audio, language='en', task='transcribe', beam_size=1, temperature=0.0,
-                                   condition_on_previous_text=False, without_timestamps=True)
+                                   condition_on_previous_text=False, without_timestamps=True,
+                                   initial_prompt=_initial_prompt or None)
     segments = list(segments)
     return SpeechResult(' '.join(seg.text.strip() for seg in segments).strip(),
                         round(sum(seg.avg_logprob for seg in segments) / len(segments), 3) if segments else None,

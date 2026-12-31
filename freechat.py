@@ -154,6 +154,20 @@ def fallback_reply(chat: Chat, child: str, topic: str) -> Turn:
     return Turn(pipkin=f"{opener} {item['text']}", gate='fallback', question=item['id'])
 
 
+CHILD_NAME = ''
+
+
+def set_child_name(name: str) -> None:
+    global CHILD_NAME
+    CHILD_NAME = (name or '').strip()
+
+
+def system_prompt() -> str:
+    if not CHILD_NAME:
+        return SYSTEM
+    return f"The child you are talking with is called {CHILD_NAME}. {SYSTEM}"
+
+
 SYSTEM = (
     'You are Pipkin, a friendly red panda having a chat with a five year old who is learning English. '
     'Talk with the child about whatever they bring up: their day, play, games, family, food, animals, colours, feelings. '
@@ -166,7 +180,7 @@ SYSTEM = (
 
 
 def model_reply(chat: Chat, child: str, question: str = '', model: str = '', host: str = 'http://127.0.0.1:11434') -> str:
-    messages = [{'role': 'system', 'content': SYSTEM}]
+    messages = [{'role': 'system', 'content': system_prompt()}]
     for turn in chat.history():
         if turn.child:
             messages.append({'role': 'user', 'content': turn.child})
@@ -181,7 +195,7 @@ def model_reply(chat: Chat, child: str, question: str = '', model: str = '', hos
 def model_reply_timed(chat: Chat, child: str, model: str, host: str = 'http://127.0.0.1:11434') -> tuple[str, int]:
     """Return (reply, milliseconds until the first token). The reply is streamed so the
     first-token time is measurable, and the model is kept warm between turns."""
-    messages = [{'role': 'system', 'content': SYSTEM}]
+    messages = [{'role': 'system', 'content': system_prompt()}]
     for turn in chat.history():
         if turn.child:
             messages.append({'role': 'user', 'content': turn.child})

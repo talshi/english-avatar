@@ -22,7 +22,7 @@ import trip_scene
 import weather_scene
 from dialogue import CHAT_CASES, QUESTIONS, evaluate, next_pick, verified_short_answer
 from speech import (DEFAULT_MODEL, DEFAULT_THREADS, MAX_THREADS, backend_name, load_model, phrase_flags,
-                    transcribe, transcribe_chat)
+                    set_name_prompt, transcribe, transcribe_chat)
 
 WEB = Path(__file__).resolve().parent / 'web'
 MAX_SAMPLES = 15 * 16000  # matches the 15 second recording cap in web/mic.js
@@ -405,6 +405,7 @@ def main():
     parser.add_argument('--model-dir', type=Path, default=DEFAULT_MODEL)
     parser.add_argument('--stt-window', choices=('full', 'auto'), default='auto', help='auto tries a shorter encoder window first and falls back to the standard one; full always uses the standard window.')
     parser.add_argument('--stt-threads', type=int, default=DEFAULT_THREADS, metavar='N', help=f'CPU threads for both local voice activities (1–{MAX_THREADS}; default {DEFAULT_THREADS}).')
+    parser.add_argument('--child-name', help="The child's name. It is handed to the recognizer and to the local model, so a name like Tal is heard and used instead of guessed at.")
     parser.add_argument('--stt-mlx', action='store_true', help='Apple Silicon: transcribe with mlx-whisper on the GPU instead of the CPU (needs pip install mlx-whisper).')
     parser.add_argument('--ollama-model', help='Installed LOCAL model tag, exact name from ollama list. Skip for deterministic retry clips.')
     parser.add_argument('--free-model', help='Installed LOCAL Ollama tag used for free conversation. Without it Pipkin answers from the authored ladder.')
@@ -457,6 +458,10 @@ def main():
         transcribe(server.whisper, silence)
         if server.short_turns:
             transcribe_chat(server.whisper, silence, lambda result, short: ('warm', None), fast=True)
+    if args.child_name:
+        set_name_prompt(args.child_name)
+        freechat.set_child_name(args.child_name)
+        print(f'[name] the child is called {args.child_name}; the recognizer and the model get it', flush=True)
     if args.kokoro_model:
         from kokoro_onnx import Kokoro
         server.kokoro = Kokoro(str(args.kokoro_model), str(args.kokoro_voices))
@@ -467,8 +472,11 @@ def main():
         except Exception:
             pass
         import onnxruntime as rt
+        session = getattr(server.kokoro, 'sess', None)
+        in_use = ', '.join(session.get_providers()) if session is not None else 'unknown'
         print(f'[tts] voice warmed in {round((time.perf_counter() - warm_started) * 1000)}ms | '
-              f'onnxruntime {rt.__version__} | providers {", ".join(rt.get_available_providers())}', flush=True)
+              f'onnxruntime {rt.__version__} | running on {in_use} | '
+              f'available {", ".join(rt.get_available_providers())}', flush=True)
     if args.free_model and not args.mock:
         # Load the model now as well: the first turn after a start was paying for it.
         warm_started = time.perf_counter()
