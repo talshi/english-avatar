@@ -117,6 +117,21 @@ function optionButtons(animal, onPick) {
   help.addEventListener('click', () => onPick(null, help));
   box.append(help);
 
+  // Hear the clue again: a child can ask for it without saying a word.
+  const replay = document.createElement('button');
+  replay.className = 'replay';
+  replay.setAttribute('aria-label', 'לשמוע שוב');
+  replay.innerHTML = '<svg viewBox="0 0 24 24"><use href="#sound"></use></svg>';
+  replay.addEventListener('click', async () => {
+    if (state.busy) return;
+    state.busy = true;
+    stopSpeaking();
+    await speak('pip', `en_${animal.id}_clue`);
+    state.busy = false;
+    startPatience(animal, onPick);
+  });
+  box.append(replay);
+
   const micButton = document.createElement('button');
   micButton.className = 'mic';
   micButton.setAttribute('aria-label', 'לדבר');

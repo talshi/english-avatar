@@ -34,7 +34,7 @@ async function main() {
           const box = card.querySelector('svg').getBBox();
           return box.width > 4 && box.height > 4;
         }),
-        round: Array.from(document.querySelectorAll('.help, .mic')).every((b) => {
+        round: Array.from(document.querySelectorAll('.help, .mic, .replay')).every((b) => {
           const box = b.getBoundingClientRect();
           return Math.abs(box.width - box.height) < 6;
         }),
@@ -50,7 +50,7 @@ async function main() {
     assert.equal(layout.inView, true, 'an answer card is off the screen');
     await page.screenshot({ path: `${out}/lesson-phone.png`, fullPage: false });
     assert.deepEqual(errors, [], `page errors: ${errors.join(' | ')}`);
-    console.log('Lesson on a phone: the four buttons stay round and on screen, and every card shows its animal.');
+    console.log('Lesson on a phone: the five buttons stay round and on screen, and every card shows its animal.');
   } finally {
     await browser.close();
     server.kill();

@@ -12,13 +12,16 @@ body{margin:0;background:radial-gradient(120% 90% at 50% 8%,#FFF9EC,#F3E1C4);fon
 .bubble.on{opacity:1}
 .bubble.en{left:3%}
 .bubble.he{right:3%;direction:rtl}
-.answers{position:absolute;left:0;right:0;bottom:3%;display:flex;gap:2vh;justify-content:center;align-items:center;z-index:7}
+.answers{position:absolute;left:0;right:0;bottom:3%;display:flex;gap:1.6vh;justify-content:center;align-items:center;z-index:7}
+.answers>button{flex:none}
 .answer{width:min(15vh,20vw);height:min(15vh,20vw);border-radius:24px;border:4px solid #6B4A36;background:#fff;display:grid;place-items:center;padding:1vh;cursor:pointer;transition:transform .12s}
 .answer:active{transform:scale(.95)}
 .answer svg{width:100%;height:100%}
 .answer.right{border-color:#4E7A4B;box-shadow:inset 0 0 0 6px #CDE3C6}
 .answer.wrong{border-color:#B05A45;box-shadow:inset 0 0 0 6px #F3D4CB}
 .help{width:min(12vh,15vw);height:min(12vh,15vw);border-radius:50%;border:4px solid #6B4A36;background:#FFE9A8;font-size:5vh;font-weight:900;cursor:pointer;display:grid;place-items:center}
+.replay{width:min(12vh,15vw);height:min(12vh,15vw);border-radius:50%;border:4px solid #6B4A36;background:#E7EFF6;cursor:pointer;display:grid;place-items:center}
+.replay svg{width:min(6vh,8vw);height:min(6vh,8vw);fill:none;stroke:#3C5A44;stroke-width:2}
 .mic{width:min(12vh,15vw);height:min(12vh,15vw);border-radius:50%;border:4px solid #6B4A36;background:#DFF0E0;cursor:pointer;display:grid;place-items:center}
 .mic svg{width:min(6vh,8vw);height:min(6vh,8vw);fill:none;stroke:#3C5A44;stroke-width:2}
 .mic.listening{background:#F3D4CB;animation:pulse 1.1s ease-in-out infinite}
@@ -45,8 +48,14 @@ body{margin:0;background:radial-gradient(120% 90% at 50% 8%,#FFF9EC,#F3E1C4);fon
 
 /* A phone holds both characters and four big targets without crowding them. */
 @media (max-width: 520px){
+  .answers{gap:1.2vh}
   .who{width:42vw}
   .names{font-size:2.6vh}
   .bubble{font-size:2.9vh;padding:1.1vh 1.8vh;border-width:3px}
   .reveal .word{font-size:6vh}
 }
+
+/* A quiet way out for a parent, out of the way of the game. */
+.back{position:absolute;top:1.4vh;left:1.4vw;z-index:11;color:#6B4A36;background:#FFF3D6;border:2px solid #E0C79A;
+  border-radius:999px;padding:.8vh 1.6vh;font-size:2vh;font-weight:700;text-decoration:none}
+html[dir=rtl] .back{left:auto;right:1.4vw}
