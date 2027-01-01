@@ -13,7 +13,10 @@ const $ = (id) => document.getElementById(id);
 document.getElementById('sprites').insertAdjacentHTML('afterbegin',
   symbols.slice(symbols.indexOf('>') + 1).replace(/<\/svg>\s*$/, ''));
 
-const state = { lines: {}, rounds: [], index: 0, firstTry: 0, helped: 0, used: [], playing: null, busy: false, helpedThisRound: false };
+const state = { lines: {}, rounds: [], index: 0, firstTry: 0, helped: 0, used: [], playing: null, busy: false,
+  helpedThisRound: false, wrongThisRound: 0, patience: null };
+// A child who says nothing, or misses twice, hears the line in Hebrew without asking.
+const PATIENCE_MS = 12000;
 let ctx = null;
 
 const pip = $('pip');
@@ -122,27 +125,53 @@ function optionButtons(animal, onPick) {
   box.append(micButton);
 }
 
+function stopPatience() {
+  if (state.patience) { clearTimeout(state.patience); state.patience = null; }
+}
+
+function startPatience(animal, onPick) {
+  stopPatience();
+  if (state.helpedThisRound) return;
+  state.patience = setTimeout(() => {
+    if (state.busy || state.helpedThisRound || state.index !== state.rounds.indexOf(animal)) return;
+    translate(animal);
+  }, PATIENCE_MS);
+}
+
+/* Nili says the clue in Hebrew, then Pipkin says it once more in English. */
+async function translate(animal) {
+  if (state.busy || state.helpedThisRound) return;
+  stopPatience();
+  state.busy = true;
+  state.helped += 1;
+  state.helpedThisRound = true;
+  stopSpeaking();
+  await speak('nili', `he_${animal.id}`);
+  await speak('pip', `en_${animal.id}_hint`);
+  state.busy = false;
+}
+
 async function round(index) {
   state.index = index;
   state.helpedThisRound = false;
+  state.wrongThisRound = 0;
   const animal = state.rounds[index];
   $('answers').innerHTML = '';
   await speak('pip', `en_${animal.id}_clue`);
   if (state.index !== index) return;
-  optionButtons(animal, async (pick, button) => {
+
+  const pickHandler = async (pick, button) => {
     if (state.busy) return;
     state.busy = true;
     stopSpeaking();
     if (pick === null) {
-      // Help: Nili says the clue in Hebrew, then Pipkin says it once more in English.
-      state.helped += 1;
-      state.helpedThisRound = true;
-      await speak('nili', `he_${animal.id}`);
-      await speak('pip', `en_${animal.id}_hint`);
+      // Asked for help: the Hebrew line, then the English again.
+      await translate(animal);
       state.busy = false;
       return;
     }
     if (pick.id === animal.id) {
+      stopPatience();
       if (!state.helpedThisRound) state.firstTry += 1;
       state.used.push(animal.word);
       button.classList.add('right');
@@ -152,10 +181,17 @@ async function round(index) {
       return;
     }
     button.classList.add('wrong');
+    state.wrongThisRound += 1;
     await speak('pip', 'en_wrong');
     button.classList.remove('wrong');
     state.busy = false;
-  });
+    // A second miss means the words are too hard: offer the Hebrew without being asked.
+    if (state.wrongThisRound >= 2) await translate(animal);
+    else startPatience(animal, pickHandler);
+  };
+
+  optionButtons(animal, pickHandler);
+  startPatience(animal, pickHandler);
 }
 
 /* A spoken answer: press, say the animal, and the recognizer decides which one it was.
