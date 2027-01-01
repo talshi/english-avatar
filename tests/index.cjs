@@ -10,7 +10,7 @@ const out = process.env.SHOT_DIR || '/tmp';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const order = ['/cafe', '/map', '/weather', '/ache', '/trip', '/invite', '/day'];
-const lessons = ['/practice', '/picnic', '/colors', '/toyshop', '/park', '/zoo', '/freechat', '/birthday', '/putaway', '/revisit'];
+const lessons = ['/practice', '/picnic', '/colors', '/toyshop', '/park', '/zoo', '/lesson', '/freechat', '/birthday', '/putaway', '/revisit'];
 
 async function main() {
   const server = spawn(process.env.TEST_PYTHON || 'python3',
