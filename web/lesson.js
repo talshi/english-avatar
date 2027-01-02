@@ -14,7 +14,7 @@ document.getElementById('sprites').insertAdjacentHTML('afterbegin',
   symbols.slice(symbols.indexOf('>') + 1).replace(/<\/svg>\s*$/, ''));
 
 const state = { lines: {}, rounds: [], index: 0, firstTry: 0, helped: 0, used: [], playing: null, busy: false,
-  helpedThisRound: false, wrongThisRound: 0, patience: null };
+  helpedThisRound: false, wrongThisRound: 0, patience: null, revealing: false };
 // A child who says nothing, or misses twice, hears the line in Hebrew without asking.
 const PATIENCE_MS = 12000;
 let ctx = null;
@@ -155,7 +155,8 @@ function startPatience(animal, onPick) {
 
 /* Nili says the clue in Hebrew, then Pipkin says it once more in English. */
 async function translate(animal) {
-  if (state.busy || state.helpedThisRound) return;
+  // The caller owns the busy flag: asking for help sets it before calling this.
+  if (state.helpedThisRound) return;
   stopPatience();
   state.busy = true;
   state.helped += 1;
@@ -176,6 +177,13 @@ async function round(index) {
   if (state.index !== index) return;
 
   const pickHandler = async (pick, button) => {
+    // A child reaches for the question mark while Pipkin is still talking: that tap
+    // must work, so it stops the line instead of being ignored.
+    if (pick === null && state.busy && !state.revealing) {
+      stopSpeaking();
+      state.busy = false;
+      stopPatience();
+    }
     if (state.busy) return;
     state.busy = true;
     stopSpeaking();
@@ -244,11 +252,13 @@ async function listen(button, animal, onPick) {
 }
 
 function showReveal(animal) {
+  state.revealing = true;
   $('revealArt').innerHTML = `<use href="#${animal.id}"></use>`;
   $('revealWord').textContent = animal.word;
   $('reveal').classList.add('on');
   setTimeout(() => {
     $('reveal').classList.remove('on');
+    state.revealing = false;
     if (state.index + 1 < state.rounds.length) round(state.index + 1);
     else finish();
   }, 2400);
